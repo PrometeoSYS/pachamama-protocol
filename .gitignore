@@ -60,10 +60,14 @@ scripts/**/*.output.*
 # Claude Code (keep local)
 .claude/
 
-# Documentation (keep local, only README in repo)
+# Documentation (keep local, only README files in repo)
 docs/
 CLAUDE.md
 DEPLOYMENT-LOG.md
+DEPLOYMENT.md
+**/DEPLOYMENT.md
+**/*-GUIDE.md
+**/*-STATUS.md
 
 # Build cache
 tsconfig.tsbuildinfo
