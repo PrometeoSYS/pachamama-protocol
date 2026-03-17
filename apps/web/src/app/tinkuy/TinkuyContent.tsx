@@ -236,7 +236,10 @@ export function TinkuyContent() {
           <div className="flex items-center gap-2">
             <span className="text-2xl">{currentPhase.icon}</span>
             <div>
-              <div className="font-medium">{currentPhase.name}</div>
+              <div className="font-medium flex items-center gap-1">
+                {currentPhase.name}
+                <HelpTooltip content={Web3Terms.lunarPhase} />
+              </div>
               <div className="text-gray-500 text-xs">{currentPhase.gestation} days gestation</div>
             </div>
           </div>
@@ -283,7 +286,7 @@ export function TinkuyContent() {
       <div className="mb-8">
         <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
           Ritual Offering
-          <HelpTooltip content="Offerings increase chances of special offspring" />
+          <HelpTooltip content={Web3Terms.ritual} />
         </h3>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           {RITUALS.map(ritual => (
@@ -321,7 +324,10 @@ export function TinkuyContent() {
       {/* Offspring Preview */}
       {parent1 && parent2 && (
         <div className="mb-8 p-6 bg-[#1a1a24] border border-white/10 rounded-2xl">
-          <h3 className="text-lg font-semibold mb-4">Offspring Probability</h3>
+          <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+            Offspring Probability
+            <HelpTooltip content={Web3Terms.offspring} />
+          </h3>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 text-center text-sm">
             <div>
               <div className="text-2xl mb-1">👶</div>
@@ -374,8 +380,14 @@ export function TinkuyContent() {
 
       {/* Requirements Info */}
       <div className="mt-8 text-center text-xs text-gray-500 space-y-1">
-        <p>Requirements: Level {MIN_LEVEL}+ • {MIN_AGE_DAYS}+ days old • Generation &lt; {MAX_GENERATION}</p>
-        <p>Guardians cannot be hibernating during breeding</p>
+        <p className="flex items-center justify-center gap-1">
+          Requirements: Level {MIN_LEVEL}+ • {MIN_AGE_DAYS}+ days old • Generation &lt; {MAX_GENERATION}
+          <HelpTooltip content={Web3Terms.generation} />
+        </p>
+        <p className="flex items-center justify-center gap-1">
+          Guardians cannot be hibernating during breeding
+          <HelpTooltip content={Web3Terms.cooldown} />
+        </p>
       </div>
 
       {/* Transaction Status */}

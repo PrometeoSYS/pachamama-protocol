@@ -15,6 +15,7 @@ export const NAV_LINKS: NavLink[] = [
   { href: '/mint', label: 'Mint' },
   { href: '/tinkuy', label: 'Tinkuy' },
   { href: '/kawsay', label: 'KAWSAY' },
+  { href: '/docs', label: 'Docs' },
 ]
 
 export const FOOTER_LINKS = {

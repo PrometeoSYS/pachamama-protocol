@@ -6,6 +6,10 @@ export const metadata: Metadata = {
   title: 'Pachamama Protocol | Guardian NFTs on SUI',
   description: 'Genesis collection of 3,333 unique Guardians with sacred DNA on SUI Network',
   keywords: ['NFT', 'SUI', 'Blockchain', 'Guardians', 'Web3'],
+  icons: {
+    icon: '/favicon.svg',
+    apple: '/favicon.svg',
+  },
   openGraph: {
     title: 'Pachamama Protocol',
     description: 'Genesis collection of 3,333 unique Guardians with sacred DNA',

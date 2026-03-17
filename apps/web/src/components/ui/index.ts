@@ -15,3 +15,5 @@ export { Tooltip, HelpTooltip, Web3Terms } from './Tooltip'
 
 export { TransactionStatus } from './TransactionStatus'
 export type { TransactionState } from './TransactionStatus'
+
+export { Logo, LogoIcon } from './Logo'

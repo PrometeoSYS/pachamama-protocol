@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { WalletButton } from './WalletButton'
+import { Logo } from '@/components/ui'
 import { NAV_LINKS } from '@/config'
 
 export function Header() {
@@ -14,11 +15,8 @@ export function Header() {
     <header className="fixed top-0 left-0 right-0 z-50 bg-[#0a0a0f]/90 backdrop-blur-md border-b border-white/10">
       <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5 font-bold text-lg">
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-yellow-400 to-emerald-400 flex items-center justify-center text-black font-extrabold">
-            P
-          </div>
-          <span>Pachamama</span>
+        <Link href="/" className="flex items-center gap-2.5">
+          <Logo size="md" showText />
         </Link>
 
         {/* Desktop Navigation */}

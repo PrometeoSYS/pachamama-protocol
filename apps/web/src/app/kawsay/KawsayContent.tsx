@@ -78,7 +78,10 @@ export function KawsayContent() {
 
               {account && guardians && guardians.length > 0 && (
                 <div className="flex flex-col items-end">
-                  <div className="text-sm text-gray-400 mb-1">Daily Generation Rate</div>
+                  <div className="text-sm text-gray-400 mb-1 flex items-center gap-1">
+                    Daily Generation Rate
+                    <HelpTooltip content={Web3Terms.dailyRate} />
+                  </div>
                   <div className="text-2xl font-bold text-white">
                     ~{formatKawsay(
                       guardians.reduce((sum, g) => sum + calculateDailyRate(g.lineage, g.evolutionStage), 0)
@@ -198,7 +201,7 @@ function OverviewTab({ treasury, treasuryLoading, guardians }: OverviewTabProps)
       <div>
         <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
           Treasury Statistics
-          <HelpTooltip content="Global KAWSAY token statistics from the protocol treasury" />
+          <HelpTooltip content={Web3Terms.treasuryStats} />
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {statsCards.map((stat) => (
@@ -220,7 +223,10 @@ function OverviewTab({ treasury, treasuryLoading, guardians }: OverviewTabProps)
 
       {/* Generation Rates */}
       <div>
-        <h2 className="text-xl font-bold mb-4">Generation Rates by Lineage</h2>
+        <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+          Generation Rates by Lineage
+          <HelpTooltip content={Web3Terms.evolution} />
+        </h2>
         <div className="bg-[#1a1a24] border border-white/10 rounded-2xl overflow-hidden">
           <table className="w-full">
             <thead>
@@ -265,7 +271,7 @@ function OverviewTab({ treasury, treasuryLoading, guardians }: OverviewTabProps)
       <div>
         <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
           Hibernation Bonuses
-          <HelpTooltip content="Guardians in hibernation earn bonus KAWSAY based on duration" />
+          <HelpTooltip content={Web3Terms.stakingTier} />
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
@@ -526,10 +532,15 @@ function SpendTab({ balance }: SpendTabProps) {
         <div className="flex items-start gap-3">
           <span className="text-2xl">💡</span>
           <div>
-            <h3 className="font-bold text-yellow-400 mb-1">KAWSAY Economics</h3>
-            <p className="text-sm text-gray-400">
+            <h3 className="font-bold text-yellow-400 mb-1 flex items-center gap-2">
+              KAWSAY Economics
+              <HelpTooltip content={Web3Terms.protocolFee} />
+            </h3>
+            <p className="text-sm text-gray-400 flex items-center gap-1 flex-wrap">
               KAWSAY has a 1% protocol fee on all claims. Inactive wallets (30+ days) experience
-              1% daily decay. This creates healthy tokenomics that rewards active participants.
+              1% daily decay.
+              <HelpTooltip content={Web3Terms.decay} />
+              This creates healthy tokenomics that rewards active participants.
             </p>
           </div>
         </div>

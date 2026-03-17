@@ -61,7 +61,7 @@ scripts/**/*.output.*
 .claude/
 
 # Documentation (keep local, only README files in repo)
-docs/
+/docs/
 CLAUDE.md
 DEPLOYMENT-LOG.md
 DEPLOYMENT.md
