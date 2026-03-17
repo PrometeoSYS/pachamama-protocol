@@ -1,0 +1,13 @@
+[package]
+name = "pachamama"
+edition = "2024.beta"
+version = "1.0.0"
+license = "Apache-2.0"
+authors = ["Pachamama Protocol Team"]
+
+[addresses]
+pachamama = "0x0"
+
+[dev-dependencies]
+
+[dev-addresses]

@@ -1,0 +1,33 @@
+{
+  "network": "testnet",
+  "deployedAt": "2026-03-16T15:22:16Z",
+  "packageId": "0x73b12e2b54226192c0bc98027a99d617eab76fad023df2ade26977dbebdd4d54",
+  "packageIdV2": "0xd0843b41e491fe16d9caf3ff14a57053985dd6b852f273b6a50f4210fb935dea",
+  "modules": [
+    "affirmations",
+    "breeding",
+    "calendar",
+    "guardian",
+    "kawsay",
+    "kiosk",
+    "numbers"
+  ],
+  "objects": {
+    "Collection": "0x356e5bab29ec8d67397818b726721f3c7671e09ca75f79595c587c4368cf4cde",
+    "KawsayTreasury": "0x1c00af0749fccbf8575ce91c4f5df37a75790d76e789481497f0bd95422a1f40",
+    "AdminCap": "0x6683549821770d8686ec6aa5c56fee3f82b4f421da63ddc5f6d1914130e86b09",
+    "Display": "0x88e496a530fb3f985291b08add996349d22208654e0c65bc71cfb32728864ef9",
+    "UpgradeCap": "0x9862e81d12437cb5bec8e39d0ca8a6c18ecdfcfba435750ba68a67869ecc2d0b",
+    "CoinMetadata_KAWSAY": "0x9bd2f2abc8f580d71b311185135bcc01c4b8f76e3cc8e139c4a54bda7f1499ec",
+    "Publisher": "0xd50065257329e3178309ebb3dc9295791e31c1d2ae27c5b3802bf5e80c464a4f",
+    "Guardian_1": "0xa0323e16ee96107f7e66a5802f83c62cd22b97cc4aab559390de25e3adb40f0b"
+  },
+  "deployer": "0x913c5b5db5d08c55946fb72d83beb8e4619c462b5c9a4636e8a109c5938bfd9f",
+  "gasUsed": "0.276 SUI",
+  "explorerUrl": "https://suiscan.xyz/testnet/object/0x73b12e2b54226192c0bc98027a99d617eab76fad023df2ade26977dbebdd4d54",
+  "experimentalDataURI": {
+    "guardian1_tx": "J84ah7cNjRX7FYfzdsscPzEfT2cRoi6wtB5Eeyp4qtJo",
+    "size": "8451 chars",
+    "status": "testing"
+  }
+}
