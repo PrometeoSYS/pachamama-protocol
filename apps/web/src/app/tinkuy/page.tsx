@@ -1,6 +1,9 @@
 import { Suspense } from 'react'
 import { TinkuyContent } from './TinkuyContent'
 
+// Force dynamic rendering - wallet hooks require client context
+export const dynamic = 'force-dynamic'
+
 export const metadata = {
   title: 'Tinkuy | Pachamama Protocol',
   description: 'Sacred breeding ritual for Guardian offspring',

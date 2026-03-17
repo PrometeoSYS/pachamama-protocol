@@ -82,3 +82,17 @@ export async function queryEvents(
     true, // descending
   ])
 }
+
+export interface CoinBalance {
+  coinType: string
+  totalBalance: string
+  coinObjectCount: number
+}
+
+export async function getCoinBalance(owner: string, coinType: string): Promise<CoinBalance> {
+  return rpc('suix_getBalance', [owner, coinType])
+}
+
+export async function getAllBalances(owner: string): Promise<CoinBalance[]> {
+  return rpc('suix_getAllBalances', [owner])
+}

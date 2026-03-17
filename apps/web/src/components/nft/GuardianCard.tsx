@@ -4,33 +4,48 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { Guardian } from '@/types/guardian'
 import { getLineageByName } from '@/config'
-import { getGuardianImageUrl } from '@/lib/utils'
+import { getDynamicGuardianImageUrl, getGuardianImageUrl } from '@/lib/utils'
 
 interface GuardianCardProps {
   guardian: Guardian
+  /** Use dynamic API for image (from on-chain DNA) */
+  useDynamicImage?: boolean
 }
 
-export function GuardianCard({ guardian }: GuardianCardProps) {
+export function GuardianCard({ guardian, useDynamicImage = true }: GuardianCardProps) {
   const lineage = getLineageByName(guardian.lineage)
   const color = lineage?.color ?? '#ffffff'
   const bgClass = lineage?.bgClass ?? 'bg-gray-500'
   const textClass = lineage?.textClass ?? 'text-white'
 
-  // Use specific genesis image if available, otherwise lineage fallback
-  const imageUrl = getGuardianImageUrl(guardian.number, guardian.lineage)
+  // Use dynamic API for on-chain DNA rendering, or fallback to static images
+  const imageUrl = useDynamicImage
+    ? getDynamicGuardianImageUrl(guardian.objectId)
+    : getGuardianImageUrl(guardian.number, guardian.lineage)
 
   return (
     <Link href={`/guardian/${guardian.objectId}`} aria-label={`View ${guardian.name}, ${guardian.lineage} Guardian #${guardian.number}`}>
       <div className="bg-[#1a1a24] border border-white/10 rounded-2xl overflow-hidden card-hover group cursor-pointer">
         {/* NFT Image */}
         <div className="aspect-square relative overflow-hidden bg-[#12121a]">
-          <Image
-            src={imageUrl}
-            alt={`${guardian.name} - ${guardian.lineage} Guardian`}
-            fill
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
-            sizes="(max-width: 768px) 50vw, 25vw"
-          />
+          {useDynamicImage ? (
+            // SVG from dynamic API
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={imageUrl}
+              alt={`${guardian.name} - ${guardian.lineage} Guardian`}
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              loading="lazy"
+            />
+          ) : (
+            <Image
+              src={imageUrl}
+              alt={`${guardian.name} - ${guardian.lineage} Guardian`}
+              fill
+              className="object-cover transition-transform duration-300 group-hover:scale-105"
+              sizes="(max-width: 768px) 50vw, 25vw"
+            />
+          )}
 
           {/* Lineage Badge */}
           <div
@@ -44,6 +59,13 @@ export function GuardianCard({ guardian }: GuardianCardProps) {
             Gen {guardian.generation}
           </div>
 
+          {/* Staked Badge */}
+          {guardian.isStaked && (
+            <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-400 text-black">
+              Staked
+            </div>
+          )}
+
           {/* Number overlay on hover */}
           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
             <span className="text-4xl font-black text-white/80">#{guardian.number}</span>
@@ -53,7 +75,7 @@ export function GuardianCard({ guardian }: GuardianCardProps) {
         {/* Info */}
         <div className="p-4">
           <div className="font-semibold text-base mb-1 truncate group-hover:text-emerald-400 transition-colors">
-            {guardian.name}
+            {guardian.name || `Guardian #${guardian.number}`}
           </div>
           <div className="flex justify-between items-center text-sm">
             <span className="text-gray-500">

@@ -14,6 +14,7 @@ export const NAV_LINKS: NavLink[] = [
   { href: '/my-nfts', label: 'My NFTs' },
   { href: '/mint', label: 'Mint' },
   { href: '/tinkuy', label: 'Tinkuy' },
+  { href: '/kawsay', label: 'KAWSAY' },
 ]
 
 export const FOOTER_LINKS = {

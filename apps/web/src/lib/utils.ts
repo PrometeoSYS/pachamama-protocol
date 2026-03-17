@@ -84,6 +84,16 @@ export function getGuardianImageUrl(tokenId: number, lineage: string): string {
   return `/images/lineages/lineage_${lineage}.png`
 }
 
+// Get dynamic guardian image URL from API (renders from on-chain DNA)
+export function getDynamicGuardianImageUrl(objectId: string): string {
+  return `/api/guardian/${objectId}`
+}
+
+// Get guardian traits JSON URL from API
+export function getGuardianTraitsUrl(objectId: string): string {
+  return `/api/guardian/${objectId}?format=json`
+}
+
 // Get evolution stage image URL
 export function getEvolutionImageUrl(stage: number): string {
   const stageNames = ['', 'Semilla', 'Brote', 'Flor', 'Fruto', 'Árbol', 'Bosque']
