@@ -7,6 +7,9 @@ import { useCurrentAccount, useDAppKit } from '@mysten/dapp-kit-react'
 import { Transaction } from '@mysten/sui/transactions'
 import { CONTRACTS, COLLECTION } from '@/config'
 import { getExplorerUrl } from '@/lib/utils'
+import { TransactionStatus, type TransactionState } from '@/components/ui/TransactionStatus'
+import { HelpTooltip, Web3Terms } from '@/components/ui/Tooltip'
+import { Button } from '@/components/ui/Button'
 
 // Random object address on SUI (shared object 0x8)
 const SUI_RANDOM_OBJECT = '0x0000000000000000000000000000000000000000000000000000000000000008'
@@ -17,9 +20,12 @@ export function MintContent() {
   const { data: collection, refetch } = useCollection()
 
   const [guardianName, setGuardianName] = useState('')
-  const [status, setStatus] = useState<'idle' | 'minting' | 'success' | 'error'>('idle')
+  const [txState, setTxState] = useState<TransactionState>('idle')
   const [txDigest, setTxDigest] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
+
+  // Legacy status for UI compatibility
+  const status = txState === 'signing' || txState === 'pending' ? 'minting' : txState
 
   const minted = collection?.currentSupply ?? 0
   const available = COLLECTION.MAX_SUPPLY - minted
@@ -29,7 +35,7 @@ export function MintContent() {
     if (!account?.address) return
 
     try {
-      setStatus('minting')
+      setTxState('signing')
       setErrorMessage('')
 
       const tx = new Transaction()
@@ -43,12 +49,15 @@ export function MintContent() {
         target: `${CONTRACTS.PACKAGE_ID}::guardian::public_mint`,
         arguments: [
           tx.object(CONTRACTS.COLLECTION_ID),
-          tx.object(CONTRACTS.MINT_TRACKER_ID), // Need to add this to config
+          tx.object(CONTRACTS.MINT_TRACKER_ID),
           tx.object(SUI_RANDOM_OBJECT),
           payment,
           tx.pure.string(guardianName.trim() || 'Guardian'),
         ],
       })
+
+      // Update state to pending after signing
+      setTxState('pending')
 
       const result = await dAppKit.signAndExecuteTransaction({ transaction: tx })
 
@@ -58,13 +67,13 @@ export function MintContent() {
 
       if (!digest) throw new Error('Transaction failed')
       setTxDigest(digest)
-      setStatus('success')
+      setTxState('success')
       setGuardianName('')
       refetch()
     } catch (error) {
       console.error('Mint failed:', error)
       setErrorMessage(error instanceof Error ? error.message : 'Unknown error')
-      setStatus('error')
+      setTxState('error')
     }
   }
 
@@ -132,7 +141,10 @@ export function MintContent() {
 
             {/* Lineage Info */}
             <div className="bg-[#12121a] border border-white/10 rounded-xl p-4">
-              <div className="text-sm text-gray-400 mb-2">Possible Lineages</div>
+              <div className="text-sm text-gray-400 mb-2 flex items-center gap-1.5">
+                Possible Lineages
+                <HelpTooltip content={Web3Terms.lineage} />
+              </div>
               <div className="grid grid-cols-5 gap-2 text-center text-xs">
                 <div>
                   <div className="text-lg">🌤️</div>
@@ -162,56 +174,70 @@ export function MintContent() {
               </div>
             </div>
 
-            {/* Price */}
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-gray-400">Price</span>
-              <span className="font-bold text-emerald-400">
-                {(Number(mintPrice) / 1_000_000_000).toFixed(1)} SUI
-              </span>
+            {/* Price & Gas Info */}
+            <div className="space-y-2">
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-gray-400 flex items-center gap-1.5">
+                  Price
+                  <HelpTooltip content={Web3Terms.mint} />
+                </span>
+                <span className="font-bold text-emerald-400">
+                  {(Number(mintPrice) / 1_000_000_000).toFixed(1)} SUI
+                </span>
+              </div>
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-gray-400 flex items-center gap-1.5">
+                  Estimated Gas
+                  <HelpTooltip content={Web3Terms.gas} />
+                </span>
+                <span className="text-gray-500">~0.01 SUI</span>
+              </div>
             </div>
 
             {/* Mint Button */}
-            <button
+            <Button
               onClick={handleMint}
               disabled={!canMint}
-              className={`w-full py-4 rounded-xl font-semibold text-lg transition-all ${
-                canMint
-                  ? 'bg-emerald-400 text-black hover:bg-emerald-300'
-                  : 'bg-gray-700 text-gray-400 cursor-not-allowed'
-              }`}
+              isLoading={status === 'minting'}
+              loadingText={txState === 'signing' ? 'Confirm in Wallet...' : 'Minting Guardian...'}
+              size="xl"
+              fullWidth
             >
-              {status === 'minting' ? (
-                <span className="flex items-center justify-center gap-2">
-                  <span className="animate-spin">⏳</span>
-                  Minting...
-                </span>
-              ) : (
-                'Mint Random Guardian'
-              )}
-            </button>
+              Mint Random Guardian
+            </Button>
 
-            {/* Status Messages */}
-            {status === 'success' && (
-              <div className="p-4 bg-emerald-400/20 border border-emerald-400/30 rounded-xl text-center">
-                <p className="text-emerald-400 font-medium mb-2">Guardian minted!</p>
-                <p className="text-sm text-gray-400 mb-2">Check My NFTs to see your new Guardian</p>
-                <a
-                  href={getExplorerUrl('tx', txDigest)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-emerald-300 text-sm hover:underline"
-                >
-                  View transaction →
-                </a>
-              </div>
-            )}
-
-            {status === 'error' && (
-              <div className="p-4 bg-red-500/20 border border-red-500/30 rounded-xl text-center">
-                <p className="text-red-400 font-medium">Mint failed</p>
-                {errorMessage && (
-                  <p className="text-sm text-gray-400 mt-1">{errorMessage}</p>
-                )}
+            {/* Success Message with CTA */}
+            {txState === 'success' && (
+              <div className="p-4 bg-emerald-400/10 border border-emerald-400/30 rounded-xl">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-emerald-400/20 flex items-center justify-center text-emerald-400">
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-emerald-400 font-semibold">Guardian Minted!</p>
+                    <p className="text-sm text-gray-400">Your new Guardian awaits</p>
+                  </div>
+                </div>
+                <div className="mt-4 flex gap-2">
+                  <a
+                    href="/my-nfts"
+                    className="flex-1 px-4 py-2 bg-emerald-400 text-black font-semibold rounded-xl text-center hover:bg-emerald-300 transition-colors"
+                  >
+                    View My NFTs
+                  </a>
+                  <a
+                    href={getExplorerUrl('tx', txDigest)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-colors"
+                  >
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    </svg>
+                  </a>
+                </div>
               </div>
             )}
           </div>
@@ -220,9 +246,20 @@ export function MintContent() {
 
       {/* Info */}
       <div className="mt-6 space-y-2 text-center text-xs text-gray-500">
-        <p>Lineage is determined randomly on-chain using secure randomness</p>
+        <p className="flex items-center justify-center gap-1">
+          Each Guardian has unique 64-byte DNA
+          <HelpTooltip content={Web3Terms.dna} />
+        </p>
         <p>Max 5 mints per wallet • Gas fees apply</p>
       </div>
+
+      {/* Transaction Status Overlay */}
+      <TransactionStatus
+        state={txState}
+        digest={txDigest}
+        error={errorMessage}
+        onClose={() => setTxState('idle')}
+      />
     </div>
   )
 }
