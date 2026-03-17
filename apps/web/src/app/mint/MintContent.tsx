@@ -61,11 +61,36 @@ export function MintContent() {
 
       const result = await dAppKit.signAndExecuteTransaction({ transaction: tx })
 
+      // Check if transaction was successful
+      if (result.$kind === 'FailedTransaction') {
+        throw new Error('Transaction was rejected or failed')
+      }
+
       const digest = result.$kind === 'Transaction'
         ? result.Transaction.digest
-        : result.FailedTransaction?.digest
+        : null
 
-      if (!digest) throw new Error('Transaction failed')
+      if (!digest) throw new Error('Transaction failed - no digest received')
+
+      // Verify transaction status on-chain
+      const txResponse = await fetch('https://fullnode.testnet.sui.io:443', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'sui_getTransactionBlock',
+          params: [digest, { showEffects: true }],
+        }),
+      })
+      const txData = await txResponse.json()
+      const status = txData.result?.effects?.status?.status
+
+      if (status !== 'success') {
+        const errorMsg = txData.result?.effects?.status?.error || 'Transaction failed on-chain'
+        throw new Error(errorMsg)
+      }
+
       setTxDigest(digest)
       setTxState('success')
       setGuardianName('')
