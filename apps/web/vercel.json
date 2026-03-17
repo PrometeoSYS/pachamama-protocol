@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm i -g pnpm && cd ../.. && pnpm install",
+  "buildCommand": "cd ../.. && pnpm turbo build --filter=web",
+  "framework": "nextjs"
+}
