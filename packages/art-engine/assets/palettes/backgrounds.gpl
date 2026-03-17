@@ -1,0 +1,26 @@
+GIMP Palette
+Name: Pachamama Backgrounds
+Columns: 5
+#
+# Common Backgrounds
+ 26  26  46	Common Dark Blue Gray
+ 22  33  62	Common Navy
+ 31  31  56	Common Dark Purple Gray
+ 45  45  68	Common Muted Purple
+ 26  38  52	Common Dark Teal Gray
+# Rare Backgrounds
+ 46  74  98	Rare Steel Blue
+ 61  90  90	Rare Dark Cyan
+ 74  59  92	Rare Muted Violet
+ 92  64  51	Rare Brown
+ 61  74  61	Rare Forest
+# Legendary Backgrounds
+ 91  44 111	Legendary Royal Purple
+ 30 132  73	Legendary Emerald
+183 149  11	Legendary Gold
+146  43  33	Legendary Crimson
+ 26  82 118	Legendary Deep Blue
+# Mythic Backgrounds
+ 13   2  33	Mythic Cosmic Black
+ 25  10  61	Mythic Deep Space
+ 10  25  49	Mythic Midnight

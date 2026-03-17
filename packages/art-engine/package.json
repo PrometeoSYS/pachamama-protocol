@@ -1,0 +1,41 @@
+{
+  "name": "@pachamama/art-engine",
+  "version": "1.0.0",
+  "description": "Professional NFT art generation engine for Pachamama Protocol",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test:renderer": "tsx scripts/test-renderer.ts",
+    "test:gif": "tsx scripts/test-gif-pipeline.ts",
+    "generate:genesis": "tsx scripts/generate-genesis-collection.ts",
+    "generate:full": "tsx scripts/generate-full-collection.ts",
+    "generate:preview": "tsx scripts/preview-traits.ts",
+    "export:dual": "tsx scripts/export-dual-format.ts",
+    "export:multi-res": "tsx scripts/export-multi-res.ts",
+    "test": "vitest",
+    "test:coverage": "vitest --coverage"
+  },
+  "dependencies": {
+    "@pachamama/types": "workspace:*",
+    "gif-encoder-2": "^1.0.5",
+    "puppeteer": "^22.0.0",
+    "sharp": "^0.33.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.0.0"
+  }
+}
