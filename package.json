@@ -1,0 +1,32 @@
+{
+  "name": "pachamama-protocol",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NFTs evolutivos con ADN + Juego de aventura onchain basado en conocimiento ancestral",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "format": "prettier --write \"**/*.{ts,tsx,md,json}\"",
+    "contracts:build": "cd contracts/pachamama && sui move build",
+    "contracts:test": "cd contracts/pachamama && sui move test --coverage",
+    "contracts:deploy:testnet": "cd contracts/pachamama && sui client publish --gas-budget 100000000",
+    "contracts:deploy:mainnet": "cd contracts/pachamama && sui client switch --env mainnet && sui client publish --gas-budget 500000000",
+    "art:generate": "turbo run generate --filter=@pachamama/art-engine",
+    "codex:build": "turbo run build --filter=@pachamama/codex-kawsay"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.0",
+    "typescript": "^5.5.0",
+    "prettier": "^3.3.0",
+    "@types/node": "^22.0.0"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

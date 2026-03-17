@@ -1,0 +1,72 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+
+# Turbo
+.turbo/
+
+# Environment
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Testing
+coverage/
+.nyc_output/
+
+# Move/SUI
+contracts/**/build/
+contracts/**/.coverage_map
+contracts/**/.trace
+
+# Generated art
+packages/art-engine/output/
+!packages/art-engine/output/.gitkeep
+
+# Walrus
+.walrus/
+
+# Secrets (NEVER commit these)
+*.pem
+*.key
+secrets/
+credentials/
+
+# Local scripts output
+scripts/**/*.output.*
+
+# Claude Code (keep local)
+.claude/
+
+# Documentation (keep local, only README in repo)
+docs/
+CLAUDE.md
+DEPLOYMENT-LOG.md
+
+# Build cache
+tsconfig.tsbuildinfo
+
+# Output files
+output/
