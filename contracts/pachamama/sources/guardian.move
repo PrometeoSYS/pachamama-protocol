@@ -12,6 +12,8 @@ module pachamama::guardian {
     use sui::random::{Self, Random};
     use sui::table::{Self, Table};
     use pachamama::numbers;
+    use pachamama::breeding;
+    use pachamama::calendar::{Self, CalendarState};
 
     // ===== Error codes =====
     const EInvalidLineage: u64 = 0;
@@ -25,6 +27,12 @@ module pachamama::guardian {
     const EInsufficientPayment: u64 = 8;
     const EMaxMintsPerWallet: u64 = 9;
     const EMintCooldown: u64 = 10;
+    const EAlreadyHibernating: u64 = 11;
+    const ENotHibernating: u64 = 12;
+    const ESameGuardian: u64 = 13;
+    const ELevelTooLow: u64 = 14;
+    const EMaxGenerationReached: u64 = 15;
+    const EZeroAddress: u64 = 16;
 
     // ===== Constants =====
 
@@ -68,7 +76,7 @@ module pachamama::guardian {
 
     // Mint limits
     const MAX_MINTS_PER_WALLET: u64 = 5;
-    const MINT_COOLDOWN_EPOCHS: u64 = 1;
+    const MINT_COOLDOWN_EPOCHS: u64 = 1; // 1 epoch cooldown between mints
 
     // Lineage weights for random distribution (out of 10000)
     // ALTUS: 30%, UMBRA: 24%, IGNIS: 20%, LOTUS: 16%, AMARU: 10%
@@ -120,6 +128,9 @@ module pachamama::guardian {
 
         // Treasury balance (in MIST)
         treasury_balance: u64,
+
+        // Treasury address for mint payments
+        treasury_address: address,
     }
 
     /// Guardian NFT - The core NFT representing a Guardian
@@ -192,6 +203,20 @@ module pachamama::guardian {
         hibernated: bool,
     }
 
+    public struct MintingToggled has copy, drop {
+        enabled: bool,
+    }
+
+    public struct MintPriceChanged has copy, drop {
+        old_price: u64,
+        new_price: u64,
+    }
+
+    public struct TreasuryAddressChanged has copy, drop {
+        old_address: address,
+        new_address: address,
+    }
+
     // ===== Init =====
 
     fun init(otw: GUARDIAN, ctx: &mut TxContext) {
@@ -246,6 +271,7 @@ module pachamama::guardian {
             lotus_minted: 0,
             amaru_minted: 0,
             treasury_balance: 0,
+            treasury_address: sender, // Deployer is initial treasury
         };
 
         // Create AdminCap
@@ -275,6 +301,10 @@ module pachamama::guardian {
         collection: &mut Collection,
     ) {
         collection.minting_active = !collection.minting_active;
+
+        event::emit(MintingToggled {
+            enabled: collection.minting_active,
+        });
     }
 
     /// Set mint price
@@ -283,7 +313,31 @@ module pachamama::guardian {
         collection: &mut Collection,
         price: u64,
     ) {
+        let old_price = collection.mint_price;
         collection.mint_price = price;
+
+        event::emit(MintPriceChanged {
+            old_price,
+            new_price: price,
+        });
+    }
+
+    /// Set treasury address for mint payments (admin only)
+    public entry fun set_treasury_address(
+        _admin: &AdminCap,
+        collection: &mut Collection,
+        new_address: address,
+    ) {
+        // Prevent setting to zero address
+        assert!(new_address != @0x0, EZeroAddress);
+
+        let old_address = collection.treasury_address;
+        collection.treasury_address = new_address;
+
+        event::emit(TreasuryAddressChanged {
+            old_address,
+            new_address,
+        });
     }
 
     /// Set image URL for a guardian (admin only)
@@ -343,6 +397,112 @@ module pachamama::guardian {
         };
     }
 
+    /// Admin level up - for testing purposes
+    /// Sets guardian to specified level directly
+    public entry fun admin_level_up(
+        _admin: &AdminCap,
+        guardian: &mut Guardian,
+        new_level: u64,
+    ) {
+        assert!(new_level >= 1 && new_level <= 6, EInvalidLevel);
+        guardian.level = new_level;
+        guardian.experience = 0; // Reset XP for new level
+
+        event::emit(GuardianEvolved {
+            guardian_id: object::id(guardian),
+            new_level,
+            new_stage: get_evolution_stage_name(new_level),
+        });
+    }
+
+    /// Admin add experience - for testing
+    public entry fun admin_add_xp(
+        _admin: &AdminCap,
+        guardian: &mut Guardian,
+        xp_amount: u64,
+    ) {
+        add_experience(guardian, xp_amount);
+    }
+
+    // ===== EMERGENCY / RECOVERY FUNCTIONS =====
+
+    /// Emergency pause - stops all minting immediately
+    /// Use when critical issues detected
+    public entry fun emergency_pause(
+        _admin: &AdminCap,
+        collection: &mut Collection,
+    ) {
+        collection.minting_active = false;
+        // Emit event for monitoring
+        event::emit(MintingToggled {
+            enabled: false,
+        });
+    }
+
+    /// Admin fix guardian stats - repair corrupted guardian data
+    /// Use when guardian has invalid state that needs correction
+    public entry fun admin_fix_guardian(
+        _admin: &AdminCap,
+        guardian: &mut Guardian,
+        new_level: u64,
+        new_xp: u64,
+        new_generation: u64,
+        is_hibernating: bool,
+    ) {
+        assert!(new_level >= 1 && new_level <= 6, EInvalidLevel);
+        assert!(new_generation <= 7, EInvalidLineage); // Max G7
+
+        guardian.level = new_level;
+        guardian.experience = new_xp;
+        guardian.generation = new_generation;
+        guardian.is_hibernating = is_hibernating;
+
+        event::emit(GuardianEvolved {
+            guardian_id: object::id(guardian),
+            new_level,
+            new_stage: get_evolution_stage_name(new_level),
+        });
+    }
+
+    /// Admin reset breeding cooldown - allow guardian to breed again
+    /// Use when breeding state is stuck or for special events
+    /// Note: Tinkuy state is tracked in BreedingStats, not Guardian
+    public entry fun admin_reset_tinkuy_cooldown(
+        _admin: &AdminCap,
+        _guardian: &Guardian,
+    ) {
+        // Breeding cooldowns are managed in breeding.move BreedingStats
+        // This function exists as a placeholder for admin UI
+        // Actual cooldown reset requires BreedingStats modification
+    }
+
+    /// Admin withdraw treasury - emergency fund recovery
+    /// Use only in critical situations (hack recovery, migration)
+    public entry fun admin_emergency_withdraw(
+        _admin: &AdminCap,
+        collection: &mut Collection,
+        amount: u64,
+        recipient: address,
+        ctx: &mut TxContext
+    ) {
+        assert!(amount <= collection.treasury_balance, EInsufficientPayment);
+        collection.treasury_balance = collection.treasury_balance - amount;
+
+        // Note: This creates a withdrawal record but actual SUI was already
+        // transferred to treasury_address during mints. This is for tracking only.
+        // For actual fund recovery, use sui client transfer from treasury wallet.
+    }
+
+    /// Admin update treasury address - change where funds go
+    /// Use for treasury migration or security rotation
+    public entry fun admin_update_treasury(
+        _admin: &AdminCap,
+        collection: &mut Collection,
+        new_treasury: address,
+    ) {
+        collection.treasury_address = new_treasury;
+    }
+
     // ===== Public Mint Functions (with secure randomness) =====
 
     /// Public mint with secure on-chain randomness
@@ -391,11 +551,9 @@ module pachamama::guardian {
             });
         };
 
-        // Add payment to treasury
+        // Add payment to treasury tracking and transfer to treasury address
         collection.treasury_balance = collection.treasury_balance + coin::value(&payment);
-
-        // Burn payment (or transfer to treasury address in production)
-        transfer::public_transfer(payment, @0x0); // TODO: Replace with treasury address
+        transfer::public_transfer(payment, collection.treasury_address);
 
         // === RANDOMNESS & MINT ===
 
@@ -1106,6 +1264,104 @@ module pachamama::guardian {
     /// Add experience points
     public fun add_experience(guardian: &mut Guardian, xp: u64) {
         guardian.experience = guardian.experience + xp;
+    }
+
+    // ===== Entry Functions for User Transactions =====
+
+    /// Start hibernation for a Guardian (entry point for frontend)
+    entry fun start_hibernation(
+        guardian: &mut Guardian,
+        ctx: &TxContext
+    ) {
+        assert!(!guardian.is_hibernating, EAlreadyHibernating);
+
+        guardian.is_hibernating = true;
+        guardian.last_interaction = tx_context::epoch(ctx);
+
+        event::emit(GuardianHibernated {
+            guardian_id: object::id(guardian),
+            hibernated: true,
+        });
+    }
+
+    /// End hibernation for a Guardian (entry point for frontend)
+    entry fun end_hibernation(
+        guardian: &mut Guardian,
+        ctx: &TxContext
+    ) {
+        assert!(guardian.is_hibernating, ENotHibernating);
+
+        guardian.is_hibernating = false;
+        guardian.last_interaction = tx_context::epoch(ctx);
+
+        event::emit(GuardianHibernated {
+            guardian_id: object::id(guardian),
+            hibernated: false,
+        });
+    }
+
+    /// Initiate Tinkuy (breeding) between two Guardians
+    /// Creates a BreedingPair that tracks gestation period
+    entry fun initiate_tinkuy(
+        parent1: &mut Guardian,
+        parent2: &mut Guardian,
+        calendar_state: &CalendarState,
+        r: &Random,
+        ritual_type: u8,
+        ctx: &mut TxContext
+    ) {
+        // Validate parents are different
+        assert!(object::id(parent1) != object::id(parent2), ESameGuardian);
+
+        // Validate not hibernating
+        assert!(!parent1.is_hibernating, EGuardianHibernating);
+        assert!(!parent2.is_hibernating, EGuardianHibernating);
+
+        // Validate level requirements (MIN_LEVEL = 3 for breeding)
+        assert!(parent1.level >= 3, ELevelTooLow);
+        assert!(parent2.level >= 3, ELevelTooLow);
+
+        // Validate generation limits
+        assert!(parent1.generation < 7, EMaxGenerationReached);
+        assert!(parent2.generation < 7, EMaxGenerationReached);
+
+        // Get calendar info
+        let lunar_phase = calendar::state_current_phase(calendar_state);
+        let season = calendar::state_current_season(calendar_state);
+
+        // Generate random seed
+        let mut generator = random::new_generator(r, ctx);
+        let seed = random::generate_u64(&mut generator);
+
+        // Create breeding pair
+        let breeding_pair = breeding::create_breeding_pair(
+            object::id(parent1),
+            object::id(parent2),
+            parent1.lineage,
+            parent2.lineage,
+            parent1.generation,
+            parent2.generation,
+            lunar_phase,
+            season,
+            seed,
+            ritual_type,
+            0, // ritual_kawsay - handled separately if needed
+            &parent1.dna,
+            &parent2.dna,
+            &option::none(),
+            &option::none(),
+            ctx
+        );
+
+        // Update parent breeding counts
+        let current_epoch = tx_context::epoch(ctx);
+        parent1.breeding_count = parent1.breeding_count + 1;
+        parent1.last_breeding = current_epoch;
+        parent2.breeding_count = parent2.breeding_count + 1;
+        parent2.last_breeding = current_epoch;
+
+        // Transfer breeding pair to initiator
+        transfer::public_transfer(breeding_pair, tx_context::sender(ctx));
     }
 
     // ===== Test Functions =====

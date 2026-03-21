@@ -1,0 +1,34 @@
+# Dependencies
+node_modules
+.pnpm-store
+
+# Build outputs (will be rebuilt on Vercel)
+.next
+dist
+.turbo
+
+# Development
+.env.local
+*.log
+
+# Test files
+coverage
+.playwright
+test-results
+
+# IDE
+.idea
+.vscode
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Contracts (not needed for web deployment)
+contracts
+
+# Large files
+*.mp4
+*.mov
+*.zip
+*.tar.gz

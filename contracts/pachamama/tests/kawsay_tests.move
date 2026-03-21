@@ -17,12 +17,12 @@ module pachamama::kawsay_tests {
     const LINEAGE_LOTUS: u8 = 3;
     const LINEAGE_AMARU: u8 = 4;
 
-    // Expected base rates (with 9 decimals)
-    const BASE_ALTUS: u64 = 10_000_000_000;
-    const BASE_UMBRA: u64 = 12_000_000_000;
-    const BASE_IGNIS: u64 = 15_000_000_000;
-    const BASE_LOTUS: u64 = 18_000_000_000;
-    const BASE_AMARU: u64 = 25_000_000_000;
+    // Expected base rates (with 9 decimals) - REDUCED 90%
+    const BASE_ALTUS: u64 = 1_000_000_000;   // 1 KAWSAY/day
+    const BASE_UMBRA: u64 = 1_200_000_000;   // 1.2 KAWSAY/day
+    const BASE_IGNIS: u64 = 1_500_000_000;   // 1.5 KAWSAY/day
+    const BASE_LOTUS: u64 = 1_800_000_000;   // 1.8 KAWSAY/day
+    const BASE_AMARU: u64 = 2_500_000_000;   // 2.5 KAWSAY/day
 
     // ===== Helper Functions =====
 
@@ -96,13 +96,13 @@ module pachamama::kawsay_tests {
 
     #[test]
     fun test_calculate_generation_rate_level_6() {
-        // ALTUS Level 6: 10 * 2.5 = 25 KAWSAY
+        // ALTUS Level 6: 1 * 2.5 = 2.5 KAWSAY
         let rate = kawsay::calculate_generation_rate(LINEAGE_ALTUS, 6);
-        assert!(rate == 25_000_000_000, 0);
+        assert!(rate == 2_500_000_000, 0);
 
-        // AMARU Level 6: 25 * 2.5 = 62.5 KAWSAY (truncated to 62)
+        // AMARU Level 6: 2.5 * 2.5 = 6.25 KAWSAY
         let rate_amaru = kawsay::calculate_generation_rate(LINEAGE_AMARU, 6);
-        assert!(rate_amaru == 62_500_000_000, 1);
+        assert!(rate_amaru == 6_250_000_000, 1);
     }
 
     #[test]
@@ -115,22 +115,22 @@ module pachamama::kawsay_tests {
     #[test]
     fun test_calculate_claimable_active() {
         // ALTUS Level 3 (1.5x multiplier) for 5 epochs
-        // Rate = 10 * 1.5 = 15 KAWSAY per epoch
-        // Total = 15 * 5 = 75 KAWSAY
+        // Rate = 1 * 1.5 = 1.5 KAWSAY per epoch
+        // Total = 1.5 * 5 = 7.5 KAWSAY
         let amount = kawsay::calculate_claimable(LINEAGE_ALTUS, 3, 5, false, 0);
-        let expected = 15_000_000_000 * 5;
+        let expected = 1_500_000_000 * 5;
         assert!(amount == expected, 0);
     }
 
     #[test]
     fun test_calculate_claimable_with_staking_bonus() {
         // ALTUS Level 3 with 15% staking bonus (30 days)
-        // Rate = 10 * 1.5 = 15 KAWSAY per epoch
-        // Base = 15 * 5 = 75 KAWSAY
-        // Bonus = 75 * 0.15 = 11.25 KAWSAY
-        // Total = 86.25 KAWSAY
+        // Rate = 1 * 1.5 = 1.5 KAWSAY per epoch
+        // Base = 1.5 * 5 = 7.5 KAWSAY
+        // Bonus = 7.5 * 0.15 = 1.125 KAWSAY
+        // Total = 8.625 KAWSAY
         let amount = kawsay::calculate_claimable(LINEAGE_ALTUS, 3, 5, false, 1500);
-        let base = 15_000_000_000 * 5;
+        let base = 1_500_000_000 * 5;
         let bonus = (base * 1500) / 10000;
         let expected = base + bonus;
         assert!(amount == expected, 0);
@@ -150,12 +150,12 @@ module pachamama::kawsay_tests {
 
     #[test]
     fun test_decay_after_threshold() {
-        // 1% per day after 30 days
+        // 0.5% per day after 30 days (lighter decay)
         // Balance: 1000 KAWSAY, 31 epochs (1 day over)
-        // Decay = 1000 * 0.01 * 1 = 10 KAWSAY
+        // Decay = 1000 * 0.005 * 1 = 5 KAWSAY
         let balance = 1000_000_000_000;
         let decay = kawsay::calculate_decay(balance, 31);
-        let expected = (balance * 100 * 1) / 10000; // 1% * 1 day
+        let expected = (balance * 50 * 1) / 10000; // 0.5% * 1 day
         assert!(decay == expected, 0);
     }
 
@@ -174,8 +174,8 @@ module pachamama::kawsay_tests {
     #[test]
     fun test_max_wallet_balance_constant() {
         let max_balance = kawsay::max_wallet_balance();
-        // 100,000 KAWSAY with 9 decimals
-        assert!(max_balance == 100_000_000_000_000, 0);
+        // u64::MAX - no practical wallet limit (decentralized philosophy)
+        assert!(max_balance == 18_446_744_073_709_551_615, 0);
     }
 
     // ===== Cost Tests =====
@@ -187,31 +187,33 @@ module pachamama::kawsay_tests {
         let g2 = kawsay::get_breeding_cost(2);
         let g3 = kawsay::get_breeding_cost(3);
 
-        // Verify costs are exponential (3x growth)
-        assert!(g0 == 100_000_000_000, 0);   // 100 KAWSAY
-        assert!(g1 == 300_000_000_000, 1);   // 300 KAWSAY
-        assert!(g2 == 900_000_000_000, 2);   // 900 KAWSAY
-        assert!(g3 == 2_700_000_000_000, 3); // 2,700 KAWSAY
+        // Verify costs are exponential (3x growth, 5x base increase)
+        assert!(g0 == 500_000_000_000, 0);     // 500 KAWSAY
+        assert!(g1 == 1_500_000_000_000, 1);   // 1,500 KAWSAY
+        assert!(g2 == 4_500_000_000_000, 2);   // 4,500 KAWSAY
+        assert!(g3 == 13_500_000_000_000, 3);  // 13,500 KAWSAY
     }
 
     #[test]
     fun test_other_costs() {
-        assert!(kawsay::get_time_travel_cost() == 50_000_000_000, 0);
-        assert!(kawsay::get_healing_cost_min() == 25_000_000_000, 1);
-        assert!(kawsay::get_healing_cost_max() == 100_000_000_000, 2);
-        assert!(kawsay::get_wake_hibernation_cost() == 75_000_000_000, 3);
-        assert!(kawsay::get_rescue_supay_cost() == 500_000_000_000, 4);
-        assert!(kawsay::get_artifact_basic_cost() == 50_000_000_000, 5);
+        // All costs increased 5x
+        assert!(kawsay::get_time_travel_cost() == 250_000_000_000, 0);     // 250 KAWSAY
+        assert!(kawsay::get_healing_cost_min() == 100_000_000_000, 1);     // 100 KAWSAY
+        assert!(kawsay::get_healing_cost_max() == 500_000_000_000, 2);     // 500 KAWSAY
+        assert!(kawsay::get_wake_hibernation_cost() == 300_000_000_000, 3);// 300 KAWSAY
+        assert!(kawsay::get_rescue_supay_cost() == 2_500_000_000_000, 4);  // 2,500 KAWSAY
+        assert!(kawsay::get_artifact_basic_cost() == 250_000_000_000, 5);  // 250 KAWSAY
     }
 
     #[test]
     fun test_evolution_costs_by_level() {
-        // Level 4: 50 KAWSAY
-        assert!(kawsay::get_evolution_cost(4) == 50_000_000_000, 0);
-        // Level 5: 100 KAWSAY
-        assert!(kawsay::get_evolution_cost(5) == 100_000_000_000, 1);
-        // Level 6: 250 KAWSAY
-        assert!(kawsay::get_evolution_cost(6) == 250_000_000_000, 2);
+        // All costs increased 5x
+        // Level 4: 250 KAWSAY
+        assert!(kawsay::get_evolution_cost(4) == 250_000_000_000, 0);
+        // Level 5: 500 KAWSAY
+        assert!(kawsay::get_evolution_cost(5) == 500_000_000_000, 1);
+        // Level 6: 1,250 KAWSAY
+        assert!(kawsay::get_evolution_cost(6) == 1_250_000_000_000, 2);
         // Invalid level: 0
         assert!(kawsay::get_evolution_cost(3) == 0, 3);
     }
@@ -222,8 +224,8 @@ module pachamama::kawsay_tests {
     fun test_constants() {
         assert!(kawsay::decimals() == 9, 0);
         assert!(kawsay::inactivity_threshold() == 30, 1);
-        assert!(kawsay::decay_rate_bps() == 100, 2); // 1%
-        assert!(kawsay::max_wallet_balance() == 100_000_000_000_000, 3); // 100,000 KAWSAY
+        assert!(kawsay::decay_rate_bps() == 50, 2); // 0.5% (lighter decay)
+        assert!(kawsay::max_wallet_balance() == 18_446_744_073_709_551_615, 3); // u64::MAX - no limit
         assert!(kawsay::protocol_fee_bps() == 100, 4); // 1% protocol fee
     }
 
@@ -231,14 +233,15 @@ module pachamama::kawsay_tests {
 
     #[test]
     fun test_ritual_costs() {
-        // Pachamama: 50 KAWSAY
-        assert!(kawsay::get_ritual_cost(1) == 50_000_000_000, 0);
-        // Inti: 100 KAWSAY
-        assert!(kawsay::get_ritual_cost(2) == 100_000_000_000, 1);
-        // Quilla: 200 KAWSAY
-        assert!(kawsay::get_ritual_cost(3) == 200_000_000_000, 2);
-        // Viracocha: 500 KAWSAY
-        assert!(kawsay::get_ritual_cost(4) == 500_000_000_000, 3);
+        // All costs increased 5x
+        // Pachamama: 250 KAWSAY
+        assert!(kawsay::get_ritual_cost(1) == 250_000_000_000, 0);
+        // Inti: 500 KAWSAY
+        assert!(kawsay::get_ritual_cost(2) == 500_000_000_000, 1);
+        // Quilla: 1,000 KAWSAY
+        assert!(kawsay::get_ritual_cost(3) == 1_000_000_000_000, 2);
+        // Viracocha: 2,500 KAWSAY
+        assert!(kawsay::get_ritual_cost(4) == 2_500_000_000_000, 3);
         // No ritual: 0
         assert!(kawsay::get_ritual_cost(0) == 0, 4);
     }

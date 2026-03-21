@@ -45,13 +45,14 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const fields = response.data.content.fields as Record<string, unknown>
 
     // Extract DNA (stored as vector<u8> which comes as array of numbers)
-    const dnaArray = fields.dna as number[]
-    if (!dnaArray || dnaArray.length !== 64) {
+    const rawDna = fields.dna
+    if (!Array.isArray(rawDna) || rawDna.length !== 64 || !rawDna.every(b => typeof b === 'number')) {
       return NextResponse.json(
         { error: 'Invalid DNA data' },
         { status: 400 }
       )
     }
+    const dnaArray = rawDna as number[]
 
     // Extract other Guardian fields
     const guardianId = Number(fields.token_id ?? 0)

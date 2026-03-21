@@ -370,7 +370,8 @@ module pachamama::kiosk {
             let recipient = ownership_history::share_owner(share);
             let amount = ownership_history::share_amount(share);
 
-            if (amount > 0 && balance::value(&treasury.balance) >= amount) {
+            // Validate recipient is non-zero and we have sufficient balance
+            if (amount > 0 && recipient != @0x0 && balance::value(&treasury.balance) >= amount) {
                 let payment = coin::take(&mut treasury.balance, amount, ctx);
                 transfer::public_transfer(payment, recipient);
 
@@ -563,4 +564,58 @@ module pachamama::kiosk {
     public fun pending_royalty_amount(pending: &PendingDistribution): u64 { pending.royalty_amount }
     public fun pending_is_distributed(pending: &PendingDistribution): bool { pending.is_distributed }
     public fun pending_num_shares(pending: &PendingDistribution): u64 { vector::length(&pending.shares) }
+
+    // ============================================================================
+    // Entry Functions for Setup (call after package deployment)
+    // ============================================================================
+
+    /// Entry function to create and share the RoyaltyTreasury
+    /// Call this once after package deployment
+    #[allow(lint(public_entry))]
+    public entry fun setup_royalty_treasury(ctx: &mut TxContext) {
+        let treasury = create_treasury(ctx);
+        transfer::share_object(treasury);
+    }
+
+    /// Entry function to create transfer policy with all rules
+    /// Call this once after package deployment with the Publisher object
+    #[allow(lint(share_owned), lint(public_entry))]
+    public entry fun setup_transfer_policy(
+        publisher: &Publisher,
+        ctx: &mut TxContext
+    ) {
+        let (mut policy, cap, admin_cap) = create_transfer_policy(publisher, ctx);
+
+        // Add all rules
+        add_royalty_rule(&mut policy, &cap);
+        add_protocol_fee_rule(&mut policy, &cap);
+        add_lock_rule(&mut policy, &cap);
+
+        // Share the policy, transfer caps to sender
+        transfer::public_share_object(policy);
+        transfer::public_transfer(cap, tx_context::sender(ctx));
+        transfer::public_transfer(admin_cap, tx_context::sender(ctx));
+    }
+
+    /// Entry function for complete marketplace setup
+    /// Creates both RoyaltyTreasury and TransferPolicy
+    #[allow(lint(share_owned), lint(public_entry))]
+    public entry fun setup_marketplace(
+        publisher: &Publisher,
+        ctx: &mut TxContext
+    ) {
+        // Create and share RoyaltyTreasury
+        let treasury = create_treasury(ctx);
+        transfer::share_object(treasury);
+
+        // Create TransferPolicy with rules
+        let (mut policy, cap, admin_cap) = create_transfer_policy(publisher, ctx);
+        add_royalty_rule(&mut policy, &cap);
+        add_protocol_fee_rule(&mut policy, &cap);
+        add_lock_rule(&mut policy, &cap);
+
+        transfer::public_share_object(policy);
+        transfer::public_transfer(cap, tx_context::sender(ctx));
+        transfer::public_transfer(admin_cap, tx_context::sender(ctx));
+    }
 }

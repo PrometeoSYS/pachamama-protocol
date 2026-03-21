@@ -40,11 +40,13 @@ export function useMyGuardians(address: string | undefined) {
       const response = await getOwnedObjects(address, CONTRACTS.TYPES.GUARDIAN)
 
       return response.data
-        .filter((obj) => obj.data.content?.fields)
+        .filter((obj): obj is typeof obj & { data: { content: { fields: Record<string, unknown> } } } =>
+          obj.data?.content?.fields !== undefined
+        )
         .map((obj) =>
           parseGuardian(
             obj.data.objectId,
-            obj.data.content!.fields as Record<string, unknown>
+            obj.data.content.fields as Record<string, unknown>
           )
         )
     },
@@ -68,6 +70,7 @@ export function useGuardian(objectId: string | undefined) {
     },
     enabled: !!objectId,
     staleTime: 60 * 1000,
+    retry: 2,
   })
 }
 
@@ -92,11 +95,13 @@ export function useAllGuardians(limit = 50) {
       const objects = await multiGetObjects(guardianIds)
 
       return objects
-        .filter((obj) => obj.data?.content?.fields)
+        .filter((obj): obj is typeof obj & { data: { objectId: string; content: { fields: Record<string, unknown> } } } =>
+          obj.data?.content?.fields !== undefined
+        )
         .map((obj) =>
           parseGuardian(
             obj.data.objectId,
-            obj.data.content!.fields as Record<string, unknown>
+            obj.data.content.fields as Record<string, unknown>
           )
         )
     },

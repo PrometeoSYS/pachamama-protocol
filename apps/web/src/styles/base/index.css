@@ -1,0 +1,11 @@
+/**
+ * BASE STYLES INDEX
+ * Reset and HTML element defaults
+ *
+ * Import order:
+ * 1. Reset (removes browser defaults)
+ * 2. Elements (sets our defaults)
+ */
+
+@import './reset.css';
+@import './elements.css';

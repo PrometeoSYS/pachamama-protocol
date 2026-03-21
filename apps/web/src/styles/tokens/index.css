@@ -1,0 +1,13 @@
+/**
+ * DESIGN TOKENS INDEX
+ * Central import for all design tokens
+ *
+ * Import order matters:
+ * 1. Colors (foundation for everything)
+ * 2. Typography (depends on nothing)
+ * 3. Spacing (depends on nothing)
+ */
+
+@import './colors.css';
+@import './typography.css';
+@import './spacing.css';

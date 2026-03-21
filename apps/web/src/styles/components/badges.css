@@ -1,0 +1,169 @@
+/**
+ * BADGE COMPONENTS
+ * Small labels and tags for status indicators
+ *
+ * Classes:
+ * - .badge (base)
+ * - .badge-emerald, .badge-gold, .badge-[lineage]
+ * - .badge-sm, .badge-lg
+ */
+
+@layer components {
+  /* ============================================
+     BASE BADGE
+     ============================================ */
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border: 2px solid var(--ui-slate);
+    background: var(--ui-stone);
+    font-family: var(--font-pixel);
+    font-size: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ui-bone);
+    box-shadow: 2px 2px 0 0 var(--ui-void);
+  }
+
+  /* ============================================
+     BADGE VARIANTS
+     ============================================ */
+
+  .badge-emerald {
+    background: var(--esmeralda-sacred);
+    border-color: var(--esmeralda-bright);
+    color: var(--ui-void);
+  }
+
+  .badge-gold {
+    background: var(--oro-inca);
+    border-color: var(--oro-sun);
+    color: var(--ui-void);
+  }
+
+  .badge-success {
+    background: var(--nes-green);
+    border-color: var(--nes-green-light);
+    color: var(--nes-black);
+  }
+
+  .badge-warning {
+    background: var(--nes-yellow);
+    border-color: var(--nes-yellow-light);
+    color: var(--nes-black);
+  }
+
+  .badge-error {
+    background: var(--nes-red);
+    border-color: var(--nes-red-light);
+    color: var(--nes-white);
+  }
+
+  .badge-info {
+    background: var(--nes-blue);
+    border-color: var(--nes-blue-light);
+    color: var(--nes-white);
+  }
+
+  /* Lineage badges */
+  .badge-altus {
+    background: var(--lineage-altus);
+    border-color: var(--color-lineage-altus-dark);
+    color: var(--ui-void);
+  }
+
+  .badge-umbra {
+    background: var(--lineage-umbra);
+    border-color: var(--color-lineage-umbra-dark);
+    color: var(--ui-snow);
+  }
+
+  .badge-ignis {
+    background: var(--lineage-ignis);
+    border-color: var(--color-lineage-ignis-dark);
+    color: var(--ui-snow);
+  }
+
+  .badge-lotus {
+    background: var(--lineage-lotus);
+    border-color: var(--color-lineage-lotus-dark);
+    color: var(--ui-void);
+  }
+
+  .badge-amaru {
+    background: var(--lineage-amaru);
+    border-color: var(--color-lineage-amaru-dark);
+    color: var(--ui-void);
+  }
+
+  /* ============================================
+     BADGE SIZES
+     ============================================ */
+
+  .badge-sm {
+    padding: 2px 4px;
+    font-size: 6px;
+    border-width: 1px;
+    box-shadow: 1px 1px 0 0 var(--ui-void);
+  }
+
+  .badge-lg {
+    padding: 6px 12px;
+    font-size: 10px;
+    border-width: 4px;
+    box-shadow: 4px 4px 0 0 var(--ui-void);
+  }
+
+  /* ============================================
+     BADGE STATES
+     ============================================ */
+
+  .badge-blink {
+    animation: hard-blink 0.8s steps(1) infinite;
+  }
+
+  .badge-pulse {
+    animation: badge-pulse 1.5s steps(4) infinite;
+  }
+
+  @keyframes badge-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  /* ============================================
+     STATUS DOT
+     Minimal status indicator
+     ============================================ */
+
+  .status-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border: 2px solid currentColor;
+    background: currentColor;
+  }
+
+  .status-dot-online {
+    color: var(--nes-green);
+  }
+
+  .status-dot-offline {
+    color: var(--ui-ash);
+  }
+
+  .status-dot-busy {
+    color: var(--nes-red);
+  }
+
+  .status-dot-away {
+    color: var(--nes-yellow);
+  }
+
+  .status-dot-blink {
+    animation: hard-blink 1s steps(1) infinite;
+  }
+}

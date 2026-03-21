@@ -12,10 +12,10 @@
 
 set -e
 
-# Configuration
-PACKAGE="0x3cc28eca8944c733e66e2366b837ee62df18d45770bd26d3f34718460444419d"
-COLLECTION="0x57ac7f5a2e05d35b35d0ca96a433fde2fc2839b2812c69bd6fc6776c34715d2f"
-ADMIN_CAP="0xf345821bff15464bb5baf7a82e55492d76f1959ea34a11f8ff9a983bb97e5068"
+# Configuration (use env vars or defaults)
+PACKAGE="${PACKAGE_ID:-0xced4ae58e3bdd23f84010933778d42bbd6556e4cb5002119bc3ffb83fa3373d0}"
+COLLECTION="${COLLECTION_ID:-0x80eda0838c0098ff6fe7e840f26b54fd0b0bb80d508db61a219a90df12a6cece}"
+ADMIN_CAP="${ADMIN_CAP_ID:?Error: ADMIN_CAP_ID environment variable required}"
 GAS_BUDGET=50000000
 
 # Rarity weights (must sum to 100)

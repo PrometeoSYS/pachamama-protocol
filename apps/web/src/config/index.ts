@@ -27,8 +27,8 @@ export {
 export type { LineageId, LineageConfig } from './lineages'
 
 // Navigation configuration
-export { NAV_LINKS, FOOTER_LINKS } from './navigation'
-export type { NavLink } from './navigation'
+export { NAV_LINKS, PRIMARY_NAV, SECONDARY_NAV, NAV_GROUPS, FOOTER_LINKS } from './navigation'
+export type { NavLink, NavGroup } from './navigation'
 
 // DNA traits configuration
 export { DNA_TRAITS, DNA_TRAITS_ARRAY } from './dna'

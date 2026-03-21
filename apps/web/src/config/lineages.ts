@@ -86,6 +86,15 @@ export const LINEAGES_ARRAY = Object.values(LINEAGES)
 export const LINEAGE_NAMES = Object.keys(LINEAGES) as LineageId[]
 export const LINEAGE_FILTERS = ['ALL', ...LINEAGE_NAMES] as const
 
+// Color map for quick lookup
+export const LINEAGE_COLORS: Record<LineageId, string> = {
+  ALTUS: LINEAGES.ALTUS.color,
+  UMBRA: LINEAGES.UMBRA.color,
+  IGNIS: LINEAGES.IGNIS.color,
+  LOTUS: LINEAGES.LOTUS.color,
+  AMARU: LINEAGES.AMARU.color,
+}
+
 // Lookup functions
 export function getLineageById(id: number): LineageConfig | undefined {
   return LINEAGES_ARRAY.find(l => l.id === id)

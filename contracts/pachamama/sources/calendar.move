@@ -317,6 +317,42 @@ module pachamama::calendar {
     public fun cycle_saros(): u64 { CYCLE_SAROS }
     public fun cycle_maya_jubilee(): u64 { CYCLE_MAYA_JUBILEE }
 
+    // ===== Entry Functions =====
+
+    /// Create and share CalendarState (call once during deployment)
+    entry fun create_and_share_calendar(ctx: &mut TxContext) {
+        let calendar = create_calendar_state(ctx);
+        transfer::share_object(calendar);
+    }
+
+    /// Update calendar state (can be called by anyone, but only advances if epoch changed)
+    entry fun advance_calendar(
+        state: &mut CalendarState,
+        ctx: &TxContext
+    ) {
+        let current_epoch = tx_context::epoch(ctx);
+        if (current_epoch > state.last_update_epoch) {
+            let days_elapsed = current_epoch - state.last_update_epoch;
+            state.days_since_genesis = state.days_since_genesis + days_elapsed;
+            state.last_update_epoch = current_epoch;
+
+            // Update lunar phase (cycle every 7 days for simplicity)
+            state.current_phase = (((state.days_since_genesis / 7) % 6) as u8);
+
+            // Update moon (cycle every 28 days)
+            state.current_moon = ((((state.days_since_genesis / 28) % 13) + 1) as u8);
+
+            // Update season (cycle every 91 days = ~3 months)
+            state.current_season = (((state.days_since_genesis / 91) % 4) as u8);
+
+            // Check for special events
+            state.supay_active = state.current_phase == PHASE_LUNAR_ECLIPSE ||
+                                 state.current_phase == PHASE_SOLAR_ECLIPSE;
+            state.pachakuti_imminent = state.days_since_genesis % CYCLE_MAYA_JUBILEE == 0 &&
+                                       state.days_since_genesis > 0;
+        }
+    }
+
     // ===== Test Functions =====
     #[test_only]
     public fun create_calendar_state_for_testing(ctx: &mut TxContext): CalendarState {

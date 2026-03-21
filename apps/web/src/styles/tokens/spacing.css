@@ -1,0 +1,121 @@
+/**
+ * SPACING TOKENS
+ * Consistent spacing scale based on 4px grid
+ * Perfect for pixel art alignment
+ *
+ * Scale: 4px base unit (NES standard)
+ * 0, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128
+ */
+
+@theme {
+  /* ============================================
+     SPACING SCALE (4px grid)
+     ============================================ */
+
+  --space-0: 0;
+  --space-px: 1px;
+  --space-0-5: 2px;
+  --space-1: 4px;       /* Base unit */
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+  --space-32: 128px;
+
+  /* ============================================
+     PIXEL-SPECIFIC SPACING
+     Named for semantic use
+     ============================================ */
+
+  /* Pixel borders */
+  --border-thin: 2px;
+  --border-base: 4px;
+  --border-thick: 8px;
+
+  /* Pixel shadows offset */
+  --shadow-offset-sm: 2px;
+  --shadow-offset-base: 4px;
+  --shadow-offset-lg: 8px;
+
+  /* ============================================
+     CONTAINER SIZES
+     ============================================ */
+
+  --container-sm: 640px;
+  --container-md: 768px;
+  --container-lg: 1024px;
+  --container-xl: 1280px;
+  --container-2xl: 1536px;
+
+  /* ============================================
+     COMPONENT-SPECIFIC SPACING
+     ============================================ */
+
+  /* Button padding */
+  --btn-padding-x-sm: 8px;
+  --btn-padding-y-sm: 4px;
+  --btn-padding-x-md: 16px;
+  --btn-padding-y-md: 8px;
+  --btn-padding-x-lg: 24px;
+  --btn-padding-y-lg: 12px;
+
+  /* Card padding */
+  --card-padding-sm: 12px;
+  --card-padding-md: 16px;
+  --card-padding-lg: 24px;
+
+  /* NES container padding */
+  --nes-padding: 24px;
+
+  /* ============================================
+     GAP SCALE
+     ============================================ */
+
+  --gap-xs: 4px;
+  --gap-sm: 8px;
+  --gap-md: 16px;
+  --gap-lg: 24px;
+  --gap-xl: 32px;
+}
+
+/* ============================================
+   CSS CUSTOM PROPERTIES
+   ============================================ */
+
+:root {
+  /* Pixel units shortcuts */
+  --px: 4px;
+  --px-2: 8px;
+  --px-3: 12px;
+  --px-4: 16px;
+  --px-6: 24px;
+  --px-8: 32px;
+}
+
+/* ============================================
+   SPACING UTILITY CLASSES
+   ============================================ */
+
+@layer utilities {
+  /* Pixel-perfect margins */
+  .m-px { margin: var(--space-1); }
+  .m-px-2 { margin: var(--space-2); }
+  .m-px-4 { margin: var(--space-4); }
+
+  /* Pixel-perfect padding */
+  .p-px { padding: var(--space-1); }
+  .p-px-2 { padding: var(--space-2); }
+  .p-px-4 { padding: var(--space-4); }
+
+  /* Pixel-perfect gaps */
+  .gap-px { gap: var(--space-1); }
+  .gap-px-2 { gap: var(--space-2); }
+  .gap-px-4 { gap: var(--space-4); }
+}

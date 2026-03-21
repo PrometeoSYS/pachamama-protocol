@@ -94,8 +94,8 @@ export function Logo({ size = 'md', className = '', showText = false }: LogoProp
       </svg>
 
       {showText && (
-        <span className="font-bold text-lg text-white">
-          Pachamama
+        <span className="font-[var(--font-pixel)] text-[12px] uppercase tracking-wider text-[var(--oro-sun)] text-shadow-deep">
+          PACHAMAMA
         </span>
       )}
     </div>

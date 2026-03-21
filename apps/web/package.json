@@ -9,21 +9,27 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest",
-    "test:run": "vitest run"
+    "test:run": "vitest run",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:headed": "playwright test --headed"
   },
   "dependencies": {
     "@mysten/dapp-kit-core": "^1.2.0",
     "@mysten/dapp-kit-react": "^2.0.1",
     "@mysten/sui": "^2.8.0",
+    "@nsmr/pixelart-react": "^2.0.0",
     "@pachamama/art-engine": "workspace:*",
     "@tanstack/react-query": "^5.90.21",
     "clsx": "^2.1.1",
+    "nes.css": "^2.3.0",
     "next": "16.1.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "tailwind-merge": "^2.5.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.58.2",
     "@tailwindcss/postcss": "^4",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/react": "^16.3.2",

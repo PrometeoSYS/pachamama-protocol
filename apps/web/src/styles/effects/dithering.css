@@ -1,0 +1,114 @@
+/**
+ * DITHERING PATTERNS
+ * Classic 8-bit dithering effects for shading
+ *
+ * Classes:
+ * - .dither-checker (checkerboard)
+ * - .dither-diagonal
+ * - .dither-dense
+ * - .dither-[color] variants
+ */
+
+@layer utilities {
+  /* ============================================
+     BASIC DITHERING PATTERNS
+     ============================================ */
+
+  /* Checkerboard dither (50% transparency) */
+  .dither-checker {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='0' y='0' width='2' height='2' fill='%23000' fill-opacity='0.15'/%3E%3Crect x='2' y='2' width='2' height='2' fill='%23000' fill-opacity='0.15'/%3E%3C/svg%3E");
+  }
+
+  /* Diagonal dither */
+  .dither-diagonal {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 0h4v4H0zM4 4h4v4H4z' fill='%23000' fill-opacity='0.1'/%3E%3C/svg%3E");
+  }
+
+  /* Dense dither (75% coverage) */
+  .dither-dense {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='0' y='0' width='2' height='2' fill='%23000' fill-opacity='0.25'/%3E%3Crect x='2' y='2' width='2' height='2' fill='%23000' fill-opacity='0.25'/%3E%3Crect x='0' y='2' width='1' height='1' fill='%23000' fill-opacity='0.15'/%3E%3Crect x='2' y='0' width='1' height='1' fill='%23000' fill-opacity='0.15'/%3E%3C/svg%3E");
+  }
+
+  /* Light dither (25% coverage) */
+  .dither-light {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='0' y='0' width='1' height='1' fill='%23000' fill-opacity='0.1'/%3E%3C/svg%3E");
+  }
+
+  /* ============================================
+     COLORED DITHERING
+     ============================================ */
+
+  /* Emerald dither */
+  .dither-emerald {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='0' y='0' width='2' height='2' fill='%231A7F4B' fill-opacity='0.2'/%3E%3Crect x='2' y='2' width='2' height='2' fill='%231A7F4B' fill-opacity='0.2'/%3E%3C/svg%3E");
+  }
+
+  /* Gold dither */
+  .dither-gold {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='0' y='0' width='2' height='2' fill='%23D4A017' fill-opacity='0.15'/%3E%3Crect x='2' y='2' width='2' height='2' fill='%23D4A017' fill-opacity='0.15'/%3E%3C/svg%3E");
+  }
+
+  /* Red dither */
+  .dither-red {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='0' y='0' width='2' height='2' fill='%23E74C3C' fill-opacity='0.2'/%3E%3Crect x='2' y='2' width='2' height='2' fill='%23E74C3C' fill-opacity='0.2'/%3E%3C/svg%3E");
+  }
+
+  /* Blue dither */
+  .dither-blue {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='0' y='0' width='2' height='2' fill='%2387CEEB' fill-opacity='0.2'/%3E%3Crect x='2' y='2' width='2' height='2' fill='%2387CEEB' fill-opacity='0.2'/%3E%3C/svg%3E");
+  }
+
+  /* Purple dither */
+  .dither-purple {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect x='0' y='0' width='2' height='2' fill='%239B59B6' fill-opacity='0.2'/%3E%3Crect x='2' y='2' width='2' height='2' fill='%239B59B6' fill-opacity='0.2'/%3E%3C/svg%3E");
+  }
+
+  /* ============================================
+     PIXEL GRID OVERLAY
+     ============================================ */
+
+  .pixel-grid {
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 4px 4px;
+  }
+
+  /* ============================================
+     GRADIENT BANDING (No smooth gradients)
+     ============================================ */
+
+  .bg-banded-emerald {
+    background: linear-gradient(
+      180deg,
+      var(--esmeralda-dark) 0%,
+      var(--esmeralda-dark) 33%,
+      var(--esmeralda-sacred) 33%,
+      var(--esmeralda-sacred) 66%,
+      var(--esmeralda-bright) 66%,
+      var(--esmeralda-bright) 100%
+    );
+  }
+
+  .bg-banded-gold {
+    background: linear-gradient(
+      180deg,
+      var(--oro-antique) 0%,
+      var(--oro-antique) 33%,
+      var(--oro-inca) 33%,
+      var(--oro-inca) 66%,
+      var(--oro-sun) 66%,
+      var(--oro-sun) 100%
+    );
+  }
+
+  .bg-banded-night {
+    background: linear-gradient(
+      180deg,
+      var(--ui-void) 0%,
+      var(--ui-void) 50%,
+      var(--ui-night) 50%,
+      var(--ui-night) 100%
+    );
+  }
+}

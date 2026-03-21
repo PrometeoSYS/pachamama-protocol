@@ -1,0 +1,206 @@
+/**
+ * CRT EFFECTS
+ * Authentic CRT monitor effects for retro aesthetics
+ *
+ * Classes:
+ * - .crt-overlay (full screen scanlines)
+ * - .crt-scanlines (element-level scanlines)
+ * - .crt-curved (screen curvature)
+ * - .crt-phosphor (phosphor glow)
+ */
+
+@layer utilities {
+  /* ============================================
+     CRT SCANLINES
+     ============================================ */
+
+  /* Full-screen scanline overlay */
+  .crt-overlay {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.1),
+      rgba(0, 0, 0, 0.1) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* Element-level scanlines */
+  .crt-scanlines {
+    position: relative;
+  }
+
+  .crt-scanlines::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.15),
+      rgba(0, 0, 0, 0.15) 1px,
+      transparent 1px,
+      transparent 2px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* Dense scanlines for images */
+  .crt-scanlines-dense::after {
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.2),
+      rgba(0, 0, 0, 0.2) 1px,
+      transparent 1px,
+      transparent 2px
+    );
+  }
+
+  /* ============================================
+     CRT CURVATURE
+     ============================================ */
+
+  .crt-curved {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .crt-curved::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      ellipse at center,
+      transparent 0%,
+      transparent 60%,
+      rgba(0, 0, 0, 0.15) 80%,
+      rgba(0, 0, 0, 0.4) 100%
+    );
+    pointer-events: none;
+    z-index: 9998;
+  }
+
+  /* ============================================
+     CHROMATIC ABERRATION
+     RGB color shift effect
+     ============================================ */
+
+  .chromatic-aberration {
+    position: relative;
+  }
+
+  .chromatic-aberration::before,
+  .chromatic-aberration::after {
+    content: attr(data-text);
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .chromatic-aberration::before {
+    color: rgba(255, 0, 0, 0.5);
+    transform: translate(-2px, 0);
+    mix-blend-mode: screen;
+  }
+
+  .chromatic-aberration::after {
+    color: rgba(0, 255, 255, 0.5);
+    transform: translate(2px, 0);
+    mix-blend-mode: screen;
+  }
+
+  /* ============================================
+     PHOSPHOR EFFECTS
+     ============================================ */
+
+  /* Phosphor glow on text */
+  .phosphor-glow {
+    text-shadow:
+      0 0 2px currentColor,
+      0 0 4px currentColor,
+      0 0 8px rgba(52, 211, 153, 0.5);
+  }
+
+  /* Phosphor scanlines with glow */
+  .crt-phosphor {
+    position: relative;
+  }
+
+  .crt-phosphor::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 1px,
+      rgba(0, 0, 0, 0.2) 1px,
+      rgba(0, 0, 0, 0.2) 2px
+    );
+    pointer-events: none;
+    z-index: 100;
+    mix-blend-mode: multiply;
+  }
+
+  /* ============================================
+     SCREEN EFFECTS
+     ============================================ */
+
+  /* Screen flicker */
+  @keyframes screen-flicker {
+    0%, 19.999%, 22%, 62.999%, 64%, 64.999%, 70%, 100% {
+      opacity: 1;
+    }
+    20%, 21.999%, 63%, 63.999%, 65%, 69.999% {
+      opacity: 0.95;
+    }
+  }
+
+  .screen-flicker {
+    animation: screen-flicker 0.15s infinite;
+  }
+
+  /* VHS tracking lines */
+  @keyframes vhs-tracking {
+    0% { transform: translateY(0) scaleY(1); opacity: 0; }
+    10% { opacity: 0.3; }
+    20% { opacity: 0; }
+    100% { transform: translateY(100vh) scaleY(0.5); opacity: 0; }
+  }
+
+  .vhs-tracking::before {
+    content: '';
+    position: fixed;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(
+      0deg,
+      transparent,
+      rgba(255, 255, 255, 0.2),
+      transparent
+    );
+    animation: vhs-tracking 8s linear infinite;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* Screen shake */
+  @keyframes screen-shake {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(2px, 2px); }
+    50% { transform: translate(-2px, -2px); }
+    75% { transform: translate(2px, -2px); }
+  }
+
+  .screen-shake {
+    animation: screen-shake 0.1s steps(4) infinite;
+  }
+}

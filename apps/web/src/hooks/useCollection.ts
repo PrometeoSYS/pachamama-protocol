@@ -48,6 +48,6 @@ export function useCollection() {
       }
     },
     staleTime: 30 * 1000,
-    refetchInterval: 60 * 1000,
+    refetchInterval: 30 * 1000, // Match staleTime for consistent data freshness
   })
 }

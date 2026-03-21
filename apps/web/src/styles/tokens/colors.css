@@ -1,0 +1,169 @@
+/**
+ * COLOR TOKENS
+ * Single source of truth for all colors in the design system
+ *
+ * Organization:
+ * 1. Andean Earth Palette (Brand)
+ * 2. NES System Colors (8-bit authenticity)
+ * 3. Lineage Colors (NFT-specific)
+ * 4. UI Neutrals (Interface)
+ * 5. Semantic Colors (Status/Feedback)
+ */
+
+@theme {
+  /* ============================================
+     1. ANDEAN EARTH PALETTE (Brand Identity)
+     Inspired by Peruvian landscapes and Inca culture
+     ============================================ */
+
+  /* Earth & Nature - Deep browns and clay tones */
+  --color-tierra-deep: #2D1B0E;
+  --color-tierra-rich: #5C3A21;
+  --color-tierra-clay: #8B5A2B;
+  --color-tierra-sand: #D4A76A;
+
+  /* Sacred Emerald Greens - Primary accent */
+  --color-esmeralda-dark: #0D4D2B;
+  --color-esmeralda-sacred: #1A7F4B;
+  --color-esmeralda-bright: #34D399;
+  --color-esmeralda-mint: #6EE7B7;
+
+  /* Inca Gold - Secondary accent */
+  --color-oro-antique: #8B6914;
+  --color-oro-inca: #D4A017;
+  --color-oro-sun: #FACC15;
+  --color-oro-light: #FDE68A;
+
+  /* ============================================
+     2. NES SYSTEM COLORS (54-color PPU palette)
+     Authentic 8-bit colors for retro aesthetics
+     Reference: https://www.nesdev.org/wiki/PPU_palettes
+     ============================================ */
+
+  /* NES Blacks & Grays */
+  --color-nes-black: #000000;
+  --color-nes-gray-dark: #6D6D6D;
+  --color-nes-gray-medium: #B8B8B8;
+  --color-nes-white: #FCFCFC;
+
+  /* NES Reds */
+  --color-nes-red-dark: #A81000;
+  --color-nes-red: #F83800;
+  --color-nes-red-light: #FFA044;
+  --color-nes-pink: #F878F8;
+
+  /* NES Greens */
+  --color-nes-green-dark: #005800;
+  --color-nes-green: #00A800;
+  --color-nes-green-light: #B8F8B8;
+  --color-nes-teal: #00A844;
+
+  /* NES Blues */
+  --color-nes-blue-dark: #0000A8;
+  --color-nes-blue: #0058F8;
+  --color-nes-blue-light: #3CBCFC;
+  --color-nes-cyan: #00E8D8;
+
+  /* NES Yellows & Browns */
+  --color-nes-yellow-dark: #503000;
+  --color-nes-yellow: #F8B800;
+  --color-nes-yellow-light: #FCE4A0;
+  --color-nes-orange: #F87858;
+
+  /* NES Purples */
+  --color-nes-purple-dark: #44008C;
+  --color-nes-purple: #9878F8;
+  --color-nes-purple-light: #D8B8F8;
+
+  /* ============================================
+     3. LINEAGE COLORS (NFT Guardian Types)
+     Each lineage has distinct identity
+     ============================================ */
+
+  --color-lineage-altus: #87CEEB;   /* Sky/Air - Light Blue */
+  --color-lineage-umbra: #9B59B6;   /* Shadow/Mystery - Purple */
+  --color-lineage-ignis: #E74C3C;   /* Fire/Passion - Red */
+  --color-lineage-lotus: #F1C40F;   /* Light/Wisdom - Yellow */
+  --color-lineage-amaru: #00FF88;   /* Serpent/Nature - Green */
+
+  /* Lineage Dark variants (for shadows/borders) */
+  --color-lineage-altus-dark: #5BA3C6;
+  --color-lineage-umbra-dark: #7D3C98;
+  --color-lineage-ignis-dark: #C0392B;
+  --color-lineage-lotus-dark: #D4AC0D;
+  --color-lineage-amaru-dark: #00CC6A;
+
+  /* ============================================
+     4. UI NEUTRALS (Interface colors)
+     Dark theme optimized for pixel art
+     ============================================ */
+
+  --color-ui-void: #0A0A0F;      /* Deepest black - backgrounds */
+  --color-ui-night: #12121A;     /* Dark panels */
+  --color-ui-stone: #1A1A24;     /* Card backgrounds */
+  --color-ui-slate: #2A2A3A;     /* Borders, dividers */
+  --color-ui-ash: #6B7280;       /* Muted text */
+  --color-ui-bone: #D1D5DB;      /* Primary text */
+  --color-ui-snow: #F9FAFB;      /* Brightest white */
+
+  /* ============================================
+     5. SEMANTIC COLORS (Status/Feedback)
+     ============================================ */
+
+  --color-success: var(--color-esmeralda-bright);
+  --color-success-dark: var(--color-esmeralda-dark);
+  --color-warning: var(--color-oro-sun);
+  --color-warning-dark: var(--color-oro-antique);
+  --color-error: var(--color-nes-red);
+  --color-error-dark: var(--color-nes-red-dark);
+  --color-info: var(--color-nes-blue-light);
+  --color-info-dark: var(--color-nes-blue);
+}
+
+/* ============================================
+   CSS CUSTOM PROPERTIES (Runtime access)
+   For components that need dynamic access
+   ============================================ */
+
+:root {
+  /* Primary palette shortcuts */
+  --tierra-deep: var(--color-tierra-deep);
+  --tierra-rich: var(--color-tierra-rich);
+  --tierra-clay: var(--color-tierra-clay);
+  --tierra-sand: var(--color-tierra-sand);
+
+  --esmeralda-dark: var(--color-esmeralda-dark);
+  --esmeralda-sacred: var(--color-esmeralda-sacred);
+  --esmeralda-bright: var(--color-esmeralda-bright);
+  --esmeralda-mint: var(--color-esmeralda-mint);
+
+  --oro-antique: var(--color-oro-antique);
+  --oro-inca: var(--color-oro-inca);
+  --oro-sun: var(--color-oro-sun);
+  --oro-light: var(--color-oro-light);
+
+  /* UI shortcuts */
+  --ui-void: var(--color-ui-void);
+  --ui-night: var(--color-ui-night);
+  --ui-stone: var(--color-ui-stone);
+  --ui-slate: var(--color-ui-slate);
+  --ui-ash: var(--color-ui-ash);
+  --ui-bone: var(--color-ui-bone);
+  --ui-snow: var(--color-ui-snow);
+
+  /* Lineage shortcuts */
+  --lineage-altus: var(--color-lineage-altus);
+  --lineage-umbra: var(--color-lineage-umbra);
+  --lineage-ignis: var(--color-lineage-ignis);
+  --lineage-lotus: var(--color-lineage-lotus);
+  --lineage-amaru: var(--color-lineage-amaru);
+
+  /* NES shortcuts */
+  --nes-black: var(--color-nes-black);
+  --nes-white: var(--color-nes-white);
+  --nes-red: var(--color-nes-red);
+  --nes-green: var(--color-nes-green);
+  --nes-blue: var(--color-nes-blue);
+  --nes-yellow: var(--color-nes-yellow);
+  --nes-purple: var(--color-nes-purple);
+}

@@ -15,7 +15,7 @@
  */
 
 import { useState, useEffect } from 'react'
-import { cn } from '@/lib/utils'
+import { cn, getExplorerUrl } from '@/lib/utils'
 
 export type TransactionState = 'idle' | 'signing' | 'pending' | 'success' | 'error'
 
@@ -24,7 +24,6 @@ interface TransactionStatusProps {
   digest?: string
   error?: string
   onClose?: () => void
-  explorerUrl?: string
   className?: string
 }
 
@@ -113,9 +112,10 @@ export function TransactionStatus({
   digest,
   error,
   onClose,
-  explorerUrl = 'https://suiscan.xyz/testnet',
   className,
 }: TransactionStatusProps) {
+  // Generate explorer URL dynamically based on network config
+  const txExplorerUrl = digest ? getExplorerUrl('tx', digest) : ''
   const [isVisible, setIsVisible] = useState(false)
 
   useEffect(() => {
@@ -161,7 +161,7 @@ export function TransactionStatus({
             {/* Transaction Hash */}
             {digest && (state === 'pending' || state === 'success') && (
               <a
-                href={`${explorerUrl}/tx/${digest}`}
+                href={txExplorerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 mt-2 text-sm text-emerald-400 hover:text-emerald-300 transition-colors"

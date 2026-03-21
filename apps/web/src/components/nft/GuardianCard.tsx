@@ -15,8 +15,6 @@ interface GuardianCardProps {
 export function GuardianCard({ guardian, useDynamicImage = true }: GuardianCardProps) {
   const lineage = getLineageByName(guardian.lineage)
   const color = lineage?.color ?? '#ffffff'
-  const bgClass = lineage?.bgClass ?? 'bg-gray-500'
-  const textClass = lineage?.textClass ?? 'text-white'
 
   // Use dynamic API for on-chain DNA rendering, or fallback to static images
   const imageUrl = useDynamicImage
@@ -25,16 +23,22 @@ export function GuardianCard({ guardian, useDynamicImage = true }: GuardianCardP
 
   return (
     <Link href={`/guardian/${guardian.objectId}`} aria-label={`View ${guardian.name}, ${guardian.lineage} Guardian #${guardian.number}`}>
-      <div className="bg-[#1a1a24] border border-white/10 rounded-2xl overflow-hidden card-hover group cursor-pointer">
+      <div
+        className="bg-[var(--ui-stone)] border-8 border-[var(--ui-slate)] overflow-hidden shadow-[8px_8px_0_0_var(--ui-void)] hover:translate-y-[-8px] active:translate-y-0 active:shadow-[4px_4px_0_0_var(--ui-void)] group cursor-pointer"
+        style={{
+          borderColor: color,
+          transition: 'transform 0.05s steps(2), box-shadow 0.05s steps(2)'
+        }}
+      >
         {/* NFT Image */}
-        <div className="aspect-square relative overflow-hidden bg-[#12121a]">
+        <div className="aspect-square relative overflow-hidden bg-[var(--ui-night)] dither-checker">
           {useDynamicImage ? (
             // SVG from dynamic API
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={imageUrl}
               alt={`${guardian.name} - ${guardian.lineage} Guardian`}
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              className="w-full h-full object-cover pixel-crisp"
               loading="lazy"
             />
           ) : (
@@ -42,47 +46,50 @@ export function GuardianCard({ guardian, useDynamicImage = true }: GuardianCardP
               src={imageUrl}
               alt={`${guardian.name} - ${guardian.lineage} Guardian`}
               fill
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
+              className="object-cover pixel-crisp"
               sizes="(max-width: 768px) 50vw, 25vw"
             />
           )}
 
-          {/* Lineage Badge */}
+          {/* Lineage Badge - NES Style */}
           <div
-            className={`absolute top-3 left-3 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide ${bgClass} ${textClass} shadow-lg`}
+            className="absolute top-0 left-0 px-2 py-1 font-[var(--font-pixel)] text-[8px] uppercase text-[var(--ui-void)] border-b-4 border-r-4"
+            style={{ backgroundColor: color, borderColor: 'rgba(0,0,0,0.3)' }}
           >
             {guardian.lineage}
           </div>
 
           {/* Generation Badge */}
-          <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs font-medium bg-black/50 text-white backdrop-blur-sm">
-            Gen {guardian.generation}
+          <div className="absolute top-0 right-0 px-2 py-1 font-[var(--font-pixel)] text-[6px] uppercase bg-[var(--ui-void)] text-[var(--ui-bone)] border-b-4 border-l-4 border-[var(--ui-slate)]">
+            GEN{guardian.generation}
           </div>
 
           {/* Staked Badge */}
           {guardian.isStaked && (
-            <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-400 text-black">
-              Staked
+            <div className="absolute bottom-0 right-0 px-2 py-1 font-[var(--font-pixel)] text-[6px] uppercase bg-[var(--esmeralda-sacred)] text-[var(--ui-void)] border-t-4 border-l-4 border-[var(--esmeralda-dark)] hard-blink">
+              STAKED
             </div>
           )}
 
-          {/* Number overlay on hover */}
-          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-            <span className="text-4xl font-black text-white/80">#{guardian.number}</span>
+          {/* Number overlay on hover - NES Style */}
+          <div className="absolute inset-0 bg-[var(--ui-void)]/80 opacity-0 group-hover:opacity-100 flex items-center justify-center dither-dense" style={{ transition: 'opacity 0.05s steps(2)' }}>
+            <span className="font-[var(--font-pixel)] text-3xl text-[var(--ui-bone)] text-shadow-deep">
+              #{guardian.number}
+            </span>
           </div>
         </div>
 
         {/* Info */}
-        <div className="p-4">
-          <div className="font-semibold text-base mb-1 truncate group-hover:text-emerald-400 transition-colors">
-            {guardian.name || `Guardian #${guardian.number}`}
+        <div className="p-3 border-t-4" style={{ borderColor: 'rgba(0,0,0,0.3)' }}>
+          <div className="font-[var(--font-pixel)] text-[10px] uppercase tracking-wider text-[var(--ui-bone)] mb-1 truncate group-hover:text-[var(--esmeralda-bright)]" style={{ transition: 'color 0.05s steps(2)' }}>
+            {guardian.name || `GUARDIAN #${guardian.number}`}
           </div>
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-gray-500">
+          <div className="flex justify-between items-center">
+            <span className="font-[var(--font-pixel)] text-[8px] text-[var(--ui-ash)]">
               #{String(guardian.number).padStart(4, '0')}
             </span>
-            <span className="font-medium" style={{ color }}>
-              {guardian.lineage}
+            <span className="font-[var(--font-pixel)] text-[8px]" style={{ color }}>
+              ◆ {guardian.lineage}
             </span>
           </div>
         </div>
@@ -93,21 +100,19 @@ export function GuardianCard({ guardian, useDynamicImage = true }: GuardianCardP
 
 export function GuardianCardSkeleton() {
   return (
-    <div className="bg-[#1a1a24] border border-white/10 rounded-2xl overflow-hidden">
+    <div className="bg-[var(--ui-stone)] border-8 border-[var(--ui-slate)] overflow-hidden shadow-[8px_8px_0_0_var(--ui-void)]">
       {/* Image placeholder */}
-      <div className="aspect-square bg-gradient-to-br from-white/5 to-white/10 relative">
-        {/* Shimmer effect */}
-        <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white/5 to-transparent" />
+      <div className="aspect-square bg-[var(--ui-night)] relative pixel-shimmer dither-checker">
         {/* Badge placeholders */}
-        <div className="absolute top-3 left-3 w-16 h-6 bg-white/10 rounded-full animate-pulse" />
-        <div className="absolute top-3 right-3 w-12 h-6 bg-white/10 rounded-full animate-pulse" />
+        <div className="absolute top-0 left-0 w-16 h-6 bg-[var(--ui-slate)]" />
+        <div className="absolute top-0 right-0 w-12 h-6 bg-[var(--ui-slate)]" />
       </div>
       {/* Info placeholder */}
-      <div className="p-4 space-y-3">
-        <div className="h-5 bg-white/10 rounded w-3/4 animate-pulse" />
+      <div className="p-3 border-t-4 border-[var(--ui-slate)] space-y-2">
+        <div className="h-4 bg-[var(--ui-slate)] w-3/4 pixel-shimmer" />
         <div className="flex justify-between">
-          <div className="h-4 bg-white/10 rounded w-16 animate-pulse" />
-          <div className="h-4 bg-white/10 rounded w-14 animate-pulse" />
+          <div className="h-3 bg-[var(--ui-slate)] w-12" />
+          <div className="h-3 bg-[var(--ui-slate)] w-10" />
         </div>
       </div>
     </div>

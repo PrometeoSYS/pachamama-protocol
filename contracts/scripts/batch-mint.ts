@@ -27,9 +27,10 @@ import * as path from 'path';
 
 const CONFIG = {
   // Contract addresses (from deployment)
-  PACKAGE_ID: '0x3cc28eca8944c733e66e2366b837ee62df18d45770bd26d3f34718460444419d',
-  COLLECTION_ID: '0x57ac7f5a2e05d35b35d0ca96a433fde2fc2839b2812c69bd6fc6776c34715d2f',
-  ADMIN_CAP_ID: '0xf345821bff15464bb5baf7a82e55492d76f1959ea34a11f8ff9a983bb97e5068',
+  PACKAGE_ID: '0xced4ae58e3bdd23f84010933778d42bbd6556e4cb5002119bc3ffb83fa3373d0',
+  COLLECTION_ID: '0x80eda0838c0098ff6fe7e840f26b54fd0b0bb80d508db61a219a90df12a6cece',
+  // ADMIN_CAP_ID changes with each deployment - set via environment variable
+  ADMIN_CAP_ID: process.env.ADMIN_CAP_ID || '',
 
   // Network
   NETWORK: 'testnet' as const,
@@ -95,7 +96,13 @@ async function getActiveKeypair(): Promise<{ keypair: Ed25519Keypair; address: s
   const keystorePath = path.join(homeDir, '.sui', 'sui_config', 'sui.keystore');
 
   // Read keystore
-  const keystore = JSON.parse(fs.readFileSync(keystorePath, 'utf-8'));
+  let keystore: string[];
+  try {
+    const keystoreContent = fs.readFileSync(keystorePath, 'utf-8');
+    keystore = JSON.parse(keystoreContent);
+  } catch (error) {
+    throw new Error(`Failed to read keystore at ${keystorePath}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
 
   // Find the key for our address
   for (const key of keystore) {
@@ -203,6 +210,13 @@ function countLineages(lineages: number[]): Record<string, number> {
 
 async function main() {
   console.log('\n=== Pachamama Protocol - Batch Minting ===\n');
+
+  // Validate ADMIN_CAP_ID is set
+  if (!CONFIG.ADMIN_CAP_ID) {
+    console.error('Error: ADMIN_CAP_ID environment variable is required.');
+    console.error('Set it with: export ADMIN_CAP_ID=0x...');
+    process.exit(1);
+  }
 
   const args = parseArgs();
 

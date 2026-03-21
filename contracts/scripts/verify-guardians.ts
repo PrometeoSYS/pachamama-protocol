@@ -15,7 +15,7 @@ import { execSync } from 'child_process';
 // ============================================================================
 
 const CONFIG = {
-  PACKAGE_ID: '0x3cc28eca8944c733e66e2366b837ee62df18d45770bd26d3f34718460444419d',
+  PACKAGE_ID: '0xced4ae58e3bdd23f84010933778d42bbd6556e4cb5002119bc3ffb83fa3373d0',
   NETWORK: 'testnet' as const,
 };
 

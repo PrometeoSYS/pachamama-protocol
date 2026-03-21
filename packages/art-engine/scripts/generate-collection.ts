@@ -36,8 +36,10 @@ const CONFIG = {
   outputDir: 'output/v18-collection',
   imageSize: 512, // Tamano PNG
 
-  // URLs (cambiar para produccion)
-  baseImageUrl: 'ipfs://PLACEHOLDER_CID',
+  // URLs para metadata (opcional - sistema principal es on-demand rendering)
+  // NOTA: Las imagenes se renderizan on-demand desde DNA via /api/guardian/{id}
+  // Estas URLs son solo para compatibilidad con marketplaces que esperan URLs estaticas
+  baseImageUrl: 'https://pachamama.io/api/guardian', // On-demand rendering API
   externalUrl: 'https://pachamama.io/guardian',
   projectUrl: 'https://pachamama.io',
 }
@@ -263,7 +265,7 @@ async function main() {
     image: `${CONFIG.baseImageUrl}/banner.png`,
     external_link: CONFIG.projectUrl,
     seller_fee_basis_points: 500, // 5%
-    fee_recipient: '0x...', // TODO: Set actual address
+    fee_recipient: '0xad26f6731ad00dbecb3e632d5aa5438f333298f5bb050ba09b6e443ccd68dd57',
   }
   await writeFile(join(outputDir, 'collection.json'), JSON.stringify(collectionInfo, null, 2))
 

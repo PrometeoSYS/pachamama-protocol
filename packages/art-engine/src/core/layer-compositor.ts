@@ -9,6 +9,7 @@ import type {
   SelectedLayer,
   LayerDefinition,
   GenerationConfig,
+  RarityLevel,
 } from '../types'
 import { LAYER_ORDER, DEFAULT_GENERATION_CONFIG } from '../types'
 
@@ -399,7 +400,7 @@ export function buildLayerSelection(
     effect: string | null
   },
   lineage: string,
-  backgroundRarity: string
+  backgroundRarity: RarityLevel
 ): SelectedLayer[] {
   const layers: SelectedLayer[] = []
 
@@ -411,7 +412,7 @@ export function buildLayerSelection(
       name: `bg_${backgroundRarity}`,
       filename: `bg_${backgroundRarity}.png`,
       path: resolveLayerPath(bgDef, `bg_${backgroundRarity}`),
-      rarity: backgroundRarity as any,
+      rarity: backgroundRarity,
       weight: 1,
     },
     blendMode: bgDef.blendMode,

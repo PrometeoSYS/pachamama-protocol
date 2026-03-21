@@ -1,0 +1,174 @@
+/**
+ * PIXEL UTILITIES
+ * Low-level utility classes for pixel art styling
+ */
+
+@layer utilities {
+  /* ============================================
+     PIXEL RENDERING
+     ============================================ */
+
+  /* Force pixel-perfect rendering */
+  .pixel-crisp,
+  .render-pixel {
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+    -ms-interpolation-mode: nearest-neighbor;
+  }
+
+  /* Pixel art container (no smoothing) */
+  .pixel-art-container {
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: grayscale;
+    font-smooth: never;
+  }
+
+  /* ============================================
+     PIXEL BORDERS
+     ============================================ */
+
+  .border-pixel { border-width: 4px; }
+  .border-pixel-2 { border-width: 8px; }
+  .border-pixel-sm { border-width: 2px; }
+
+  /* Remove all border radius (pixel = no curves) */
+  .pixel-no-rounded,
+  .no-rounded {
+    border-radius: 0 !important;
+  }
+
+  /* ============================================
+     PIXEL SHADOWS
+     ============================================ */
+
+  .shadow-pixel {
+    box-shadow: 4px 4px 0 0 var(--ui-void);
+  }
+
+  .shadow-pixel-lg {
+    box-shadow: 8px 8px 0 0 var(--ui-void);
+  }
+
+  .shadow-pixel-sm {
+    box-shadow: 2px 2px 0 0 var(--ui-void);
+  }
+
+  .shadow-pixel-emerald {
+    box-shadow: 4px 4px 0 0 var(--esmeralda-dark);
+  }
+
+  .shadow-pixel-gold {
+    box-shadow: 4px 4px 0 0 var(--oro-antique);
+  }
+
+  /* Layered shadow */
+  .shadow-layered {
+    box-shadow:
+      4px 4px 0 0 var(--ui-slate),
+      8px 8px 0 0 var(--ui-void);
+  }
+
+  /* ============================================
+     TEXT UTILITIES
+     ============================================ */
+
+  /* Text shadows */
+  .text-shadow-deep {
+    text-shadow:
+      2px 2px 0 var(--ui-void),
+      4px 4px 0 rgba(0, 0, 0, 0.5);
+  }
+
+  .text-shadow-pixel {
+    text-shadow: 2px 2px 0 var(--ui-void);
+  }
+
+  /* Text outline (NES style) */
+  .text-outline {
+    text-shadow:
+      -2px -2px 0 var(--ui-void),
+      2px -2px 0 var(--ui-void),
+      -2px 2px 0 var(--ui-void),
+      2px 2px 0 var(--ui-void);
+  }
+
+  /* Arcade title style */
+  .arcade-title {
+    color: var(--oro-sun);
+    text-shadow:
+      4px 4px 0 var(--ui-void),
+      8px 8px 0 rgba(0, 0, 0, 0.5);
+    letter-spacing: 0.15em;
+  }
+
+  /* ============================================
+     NES COLOR UTILITIES
+     ============================================ */
+
+  /* Background colors */
+  .bg-nes-black { background-color: var(--nes-black); }
+  .bg-nes-white { background-color: var(--nes-white); }
+  .bg-nes-red { background-color: var(--nes-red); }
+  .bg-nes-green { background-color: var(--nes-green); }
+  .bg-nes-blue { background-color: var(--nes-blue); }
+  .bg-nes-yellow { background-color: var(--nes-yellow); }
+  .bg-nes-cyan { background-color: var(--nes-cyan); }
+  .bg-nes-purple { background-color: var(--nes-purple); }
+
+  /* Text colors */
+  .text-nes-red { color: var(--nes-red); }
+  .text-nes-green { color: var(--nes-green); }
+  .text-nes-blue { color: var(--nes-blue); }
+  .text-nes-yellow { color: var(--nes-yellow); }
+  .text-nes-cyan { color: var(--nes-cyan); }
+  .text-nes-purple { color: var(--nes-purple); }
+
+  /* ============================================
+     PIXEL ICONS (Pseudo-elements)
+     ============================================ */
+
+  .icon-heart::before { content: '♥'; }
+  .icon-star::before { content: '★'; }
+  .icon-diamond::before { content: '◆'; }
+  .icon-bullet::before { content: '●'; }
+  .icon-arrow-right::before { content: '▶'; }
+  .icon-arrow-left::before { content: '◀'; }
+  .icon-arrow-up::before { content: '▲'; }
+  .icon-arrow-down::before { content: '▼'; }
+  .icon-check::before { content: '✓'; }
+  .icon-x::before { content: '✗'; }
+
+  /* ============================================
+     PIXEL CORNERS
+     Simulates rounded corners with clipping
+     ============================================ */
+
+  .pixel-corners {
+    clip-path: polygon(
+      4px 0%,
+      calc(100% - 4px) 0%,
+      100% 4px,
+      100% calc(100% - 4px),
+      calc(100% - 4px) 100%,
+      4px 100%,
+      0% calc(100% - 4px),
+      0% 4px
+    );
+  }
+
+  /* ============================================
+     TRANSITION UTILITIES
+     ============================================ */
+
+  .transition-none {
+    transition: none !important;
+  }
+
+  .transition-stepped {
+    transition-timing-function: steps(4);
+  }
+}

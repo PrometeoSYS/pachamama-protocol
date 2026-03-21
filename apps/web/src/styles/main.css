@@ -1,0 +1,51 @@
+/**
+ * MAIN STYLESHEET
+ * Master entry point for all styles
+ *
+ * Architecture: ITCSS (Inverted Triangle CSS)
+ * Import order from generic to specific:
+ *
+ * 1. Settings/Tokens - Design tokens (no CSS output)
+ * 2. Generic - Tailwind base, resets
+ * 3. Base - HTML element defaults
+ * 4. Objects - Layout patterns (Tailwind handles this)
+ * 5. Components - UI component styles
+ * 6. Effects - Visual effects (CRT, dithering)
+ * 7. Utilities - Override utilities (highest specificity)
+ */
+
+/* ============================================
+   1. DESIGN TOKENS (Settings layer)
+   Variables and configuration
+   ============================================ */
+@import './tokens/index.css';
+
+/* ============================================
+   2. TAILWIND FRAMEWORK (Generic layer)
+   Must come after tokens for CSS variable access
+   ============================================ */
+@import 'tailwindcss';
+
+/* ============================================
+   3. BASE LAYER (Elements)
+   Resets and HTML element defaults
+   ============================================ */
+@import './base/index.css';
+
+/* ============================================
+   4. COMPONENTS LAYER
+   Reusable UI component styles
+   ============================================ */
+@import './components/index.css';
+
+/* ============================================
+   5. EFFECTS LAYER
+   Visual effects (CRT, dithering, animations)
+   ============================================ */
+@import './effects/index.css';
+
+/* ============================================
+   6. UTILITIES LAYER (Trumps)
+   Overrides and pixel-specific utilities
+   ============================================ */
+@import './utilities/index.css';

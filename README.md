@@ -54,10 +54,11 @@ Crear un proyecto NFT y juego de nivel mundial que:
 │  - Finality 400ms                                           │
 │  - Storage onchain barato                                   │
 ├─────────────────────────────────────────────────────────────┤
-│  CAPA 4: Walrus (Storage)                                   │
-│  - Almacenamiento descentralizado                           │
-│  - Arte 100% onchain                                        │
-│  - Metadata verificable                                     │
+│  CAPA 4: On-Demand Rendering (NO IPFS/Walrus necesario)     │
+│  - Imagenes renderizan desde DNA en blockchain              │
+│  - SVG animado procedural (breathing, blink, glow)          │
+│  - Cache inmutable (DNA nunca cambia)                       │
+│  - API: /api/guardian/{objectId}                            │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -86,7 +87,7 @@ public fun evolve(guardian: &mut Guardian, experience: u64) {
 }
 ```
 
-- Arte pixel 100% onchain (SVG/Walrus)
+- Arte pixel on-demand (SVG procedural desde DNA)
 - 5 linajes basados en tradiciones ancestrales
 - **ADN unico** que determina rasgos y evolucion
 - **NFTs dinamicos nativos** - evolucionan sin crear nuevo token
@@ -133,19 +134,19 @@ public fun evolve(guardian: &mut Guardian, experience: u64) {
 
 ## Roadmap
 
-### Fase 1: NFT Genesis (ACTUAL)
-- [ ] Diseno sistema de ADN
-- [ ] Arte 8-bit de Guardianes
-- [ ] Smart contracts Move
-- [ ] Coleccion de 10,000 Guardianes
-- [ ] Sistema de evolucion basico
-- [ ] Deploy en SUI Mainnet
+### Fase 1: NFT Genesis - DEPLOYED TO TESTNET
+- [x] Sistema de ADN (64 bytes)
+- [x] Arte pixel procedural (SVG animado)
+- [x] 16 modulos Move (249 tests)
+- [x] Frontend pixel art (7 paginas)
+- [x] Deploy a SUI Testnet
+- [ ] Launch en Mainnet
 
 ### Fase 2: Ecosistema NFT
-- [ ] Marketplace con royalties
-- [ ] Sistema de breeding/ADN
-- [ ] Traits dinamicos
-- [ ] Comunidad
+- [x] Kiosk + royalties (5%)
+- [x] Sistema de breeding (Tinkuy)
+- [x] Traits dinamicos (DNA → rendering)
+- [ ] Comunidad activa
 
 ### Fase 3: El Juego
 - [ ] Primera region (Tawantinsuyu)
@@ -156,7 +157,7 @@ public fun evolve(guardian: &mut Guardian, experience: u64) {
 ### Fase 4: Expansion
 - [ ] 5 regiones completas
 - [ ] AI Agents para Guardianes
-- [ ] $KAWSAY token
+- [x] $KAWSAY token (implementado)
 - [ ] Gobernanza
 
 ---
@@ -167,9 +168,9 @@ public fun evolve(guardian: &mut Guardian, experience: u64) {
 |------------|------------|
 | Blockchain | **SUI Network** |
 | Lenguaje | **Move** |
-| Frontend | React/Next.js |
-| Wallet | Sui Wallet Kit, zkLogin |
-| Storage | Walrus (onchain) |
+| Frontend | Next.js 16, React 19, Tailwind v4 |
+| Wallet | @mysten/dapp-kit-react |
+| Images | On-demand rendering (DNA → SVG) |
 | NFT Standard | Kiosk + Dynamic Fields |
 | Marketplaces | Clutchy, TradePort, BlueMove |
 
@@ -180,7 +181,6 @@ public fun evolve(guardian: &mut Guardian, experience: u64) {
 - [SUI Documentation](https://docs.sui.io)
 - [Move Language](https://move-language.github.io/move/)
 - [SUI NFT Standards](https://blog.sui.io/nft-standards-royalties/)
-- [Walrus Storage](https://walrus.xyz)
 
 ---
 

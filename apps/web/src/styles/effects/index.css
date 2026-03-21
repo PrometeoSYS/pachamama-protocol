@@ -1,0 +1,13 @@
+/**
+ * EFFECTS INDEX
+ * All visual effects for pixel art aesthetics
+ *
+ * Import order:
+ * 1. CRT effects (foundational screen effects)
+ * 2. Dithering patterns
+ * 3. Animations (depends on nothing)
+ */
+
+@import './crt.css';
+@import './dithering.css';
+@import './animations.css';

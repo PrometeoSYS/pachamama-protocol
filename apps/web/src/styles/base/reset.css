@@ -1,0 +1,102 @@
+/**
+ * CSS RESET
+ * Minimal reset for consistent cross-browser rendering
+ * Optimized for pixel art aesthetics
+ */
+
+@layer base {
+  /* Box sizing */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  /* Remove default margins */
+  * {
+    margin: 0;
+    padding: 0;
+  }
+
+  /* HTML & Body */
+  html {
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeSpeed;
+  }
+
+  /* Media defaults */
+  img,
+  picture,
+  video,
+  canvas,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  /* Pixel-perfect image rendering (critical for pixel art) */
+  img,
+  canvas,
+  .pixel-crisp {
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+  }
+
+  /* Remove built-in form styles */
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  /* Remove button styles */
+  button {
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+
+  /* Remove list styles */
+  ul,
+  ol {
+    list-style: none;
+  }
+
+  /* Remove anchor styles */
+  a {
+    text-decoration: none;
+    color: inherit;
+  }
+
+  /* Avoid text overflows */
+  p,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    overflow-wrap: break-word;
+  }
+
+  /* Remove fieldset styles */
+  fieldset {
+    border: none;
+  }
+
+  /* Disable border-radius globally (pixel art = no curves) */
+  * {
+    border-radius: 0 !important;
+  }
+}

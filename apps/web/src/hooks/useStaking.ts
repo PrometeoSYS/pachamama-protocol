@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useCallback } from 'react'
-import { useDAppKit } from '@mysten/dapp-kit-react'
+import { useState, useCallback, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useDAppKit, useCurrentAccount } from '@mysten/dapp-kit-react'
 import { Transaction } from '@mysten/sui/transactions'
 import { CONTRACTS } from '@/config/contracts'
 
@@ -20,16 +21,48 @@ interface StakingResult {
  * Hook for managing Guardian hibernation (staking)
  */
 export function useStaking(options: UseStakingOptions = {}) {
+  const { onSuccess, onError } = options
+  const queryClient = useQueryClient()
   const dAppKit = useDAppKit()
+  const account = useCurrentAccount()
   const [state, setState] = useState<StakingState>('idle')
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<StakingResult | null>(null)
+
+  // Track in-flight operations to prevent race conditions
+  const operationIdRef = useRef(0)
+
+  // Helper to invalidate related queries after successful staking operation
+  const invalidateQueries = useCallback(() => {
+    if (account?.address) {
+      queryClient.invalidateQueries({ queryKey: ['my-guardians', account.address] })
+      queryClient.invalidateQueries({ queryKey: ['staking-records', account.address] })
+    }
+  }, [queryClient, account?.address])
 
   /**
    * Start hibernation for a Guardian
    */
   const startHibernation = useCallback(
     async (guardianId: string): Promise<boolean> => {
+      // Validate wallet connection
+      if (!account?.address) {
+        const errorMsg = 'Wallet not connected'
+        setState('error')
+        setError(errorMsg)
+        onError?.(new Error(errorMsg))
+        return false
+      }
+
+      if (!guardianId) {
+        const errorMsg = 'Guardian ID is required'
+        setState('error')
+        setError(errorMsg)
+        onError?.(new Error(errorMsg))
+        return false
+      }
+
+      const currentOpId = ++operationIdRef.current
       setState('confirming')
       setError(null)
       setResult(null)
@@ -44,13 +77,14 @@ export function useStaking(options: UseStakingOptions = {}) {
           target: `${CONTRACTS.PACKAGE_ID}::${CONTRACTS.MODULES.GUARDIAN}::start_hibernation`,
           arguments: [
             tx.object(guardianId),
-            tx.object(CONTRACTS.KAWSAY_TREASURY_ID),
           ],
         })
 
         setState('pending')
 
         const response = await dAppKit.signAndExecuteTransaction({ transaction: tx })
+
+        if (operationIdRef.current !== currentOpId) return false
 
         const digest = response.$kind === 'Transaction'
           ? response.Transaction.digest
@@ -60,17 +94,19 @@ export function useStaking(options: UseStakingOptions = {}) {
 
         setState('success')
         setResult({ digest })
-        options.onSuccess?.()
+        invalidateQueries()
+        onSuccess?.()
         return true
       } catch (err) {
+        if (operationIdRef.current !== currentOpId) return false
         const errorMessage = err instanceof Error ? err.message : 'Failed to start hibernation'
         setState('error')
         setError(errorMessage)
-        options.onError?.(err instanceof Error ? err : new Error(errorMessage))
+        onError?.(err instanceof Error ? err : new Error(errorMessage))
         return false
       }
     },
-    [dAppKit, options]
+    [account, dAppKit, invalidateQueries, onSuccess, onError]
   )
 
   /**
@@ -78,6 +114,24 @@ export function useStaking(options: UseStakingOptions = {}) {
    */
   const endHibernation = useCallback(
     async (guardianId: string): Promise<boolean> => {
+      // Validate wallet connection
+      if (!account?.address) {
+        const errorMsg = 'Wallet not connected'
+        setState('error')
+        setError(errorMsg)
+        onError?.(new Error(errorMsg))
+        return false
+      }
+
+      if (!guardianId) {
+        const errorMsg = 'Guardian ID is required'
+        setState('error')
+        setError(errorMsg)
+        onError?.(new Error(errorMsg))
+        return false
+      }
+
+      const currentOpId = ++operationIdRef.current
       setState('confirming')
       setError(null)
       setResult(null)
@@ -92,13 +146,14 @@ export function useStaking(options: UseStakingOptions = {}) {
           target: `${CONTRACTS.PACKAGE_ID}::${CONTRACTS.MODULES.GUARDIAN}::end_hibernation`,
           arguments: [
             tx.object(guardianId),
-            tx.object(CONTRACTS.KAWSAY_TREASURY_ID),
           ],
         })
 
         setState('pending')
 
         const response = await dAppKit.signAndExecuteTransaction({ transaction: tx })
+
+        if (operationIdRef.current !== currentOpId) return false
 
         const digest = response.$kind === 'Transaction'
           ? response.Transaction.digest
@@ -108,17 +163,19 @@ export function useStaking(options: UseStakingOptions = {}) {
 
         setState('success')
         setResult({ digest })
-        options.onSuccess?.()
+        invalidateQueries()
+        onSuccess?.()
         return true
       } catch (err) {
+        if (operationIdRef.current !== currentOpId) return false
         const errorMessage = err instanceof Error ? err.message : 'Failed to end hibernation'
         setState('error')
         setError(errorMessage)
-        options.onError?.(err instanceof Error ? err : new Error(errorMessage))
+        onError?.(err instanceof Error ? err : new Error(errorMessage))
         return false
       }
     },
-    [dAppKit, options]
+    [account, dAppKit, invalidateQueries, onSuccess, onError]
   )
 
   const reset = useCallback(() => {

@@ -1,0 +1,133 @@
+name: Protocol Health Monitor
+
+on:
+  schedule:
+    # Run every 6 hours
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to check'
+        required: true
+        default: 'testnet'
+        type: choice
+        options:
+          - testnet
+          - mainnet
+
+env:
+  NETWORK: ${{ github.event.inputs.environment || 'testnet' }}
+
+jobs:
+  health-check:
+    name: Protocol Health Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Health Check
+        id: health
+        run: |
+          npx tsx scripts/protocol-health.ts 2>&1 | tee health-output.txt
+          # Extract overall status
+          if grep -q "CRITICAL" health-output.txt; then
+            echo "status=critical" >> $GITHUB_OUTPUT
+          elif grep -q "WARNING" health-output.txt; then
+            echo "status=warning" >> $GITHUB_OUTPUT
+          else
+            echo "status=healthy" >> $GITHUB_OUTPUT
+          fi
+        env:
+          NETWORK: ${{ env.NETWORK }}
+          NEXT_PUBLIC_PACKAGE_ID: ${{ vars.NEXT_PUBLIC_PACKAGE_ID }}
+          NEXT_PUBLIC_COLLECTION_ID: ${{ vars.NEXT_PUBLIC_COLLECTION_ID }}
+          NEXT_PUBLIC_KAWSAY_TREASURY_ID: ${{ vars.NEXT_PUBLIC_KAWSAY_TREASURY_ID }}
+          NEXT_PUBLIC_CALENDAR_STATE_ID: ${{ vars.NEXT_PUBLIC_CALENDAR_STATE_ID }}
+          NEXT_PUBLIC_POPULATION_STATE_ID: ${{ vars.NEXT_PUBLIC_POPULATION_STATE_ID }}
+
+      - name: Run Economic Simulation
+        if: success()
+        run: npx tsx scripts/economic-simulation.ts 2>&1 | tee economy-output.txt
+
+      - name: Upload Health Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: health-report-${{ github.run_number }}
+          path: |
+            health-output.txt
+            economy-output.txt
+
+      - name: Send Discord Alert (Critical)
+        if: steps.health.outputs.status == 'critical'
+        run: |
+          curl -H "Content-Type: application/json" \
+            -d "{\"content\": \"**CRITICAL ALERT** Protocol health check failed on ${{ env.NETWORK }}! Check GitHub Actions for details.\"}" \
+            ${{ secrets.DISCORD_WEBHOOK_URL }}
+
+      - name: Send Discord Alert (Warning)
+        if: steps.health.outputs.status == 'warning'
+        run: |
+          curl -H "Content-Type: application/json" \
+            -d "{\"content\": \"**WARNING** Protocol health check has warnings on ${{ env.NETWORK }}. Check GitHub Actions for details.\"}" \
+            ${{ secrets.DISCORD_WEBHOOK_URL }}
+
+  supply-check:
+    name: Supply & Metrics
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check Collection Supply
+        run: |
+          COLLECTION_ID="${{ vars.NEXT_PUBLIC_COLLECTION_ID }}"
+          if [ -z "$COLLECTION_ID" ]; then
+            echo "Collection ID not set, skipping"
+            exit 0
+          fi
+
+          RESPONSE=$(curl -s -X POST https://fullnode.testnet.sui.io:443 \
+            -H "Content-Type: application/json" \
+            -d "{
+              \"jsonrpc\": \"2.0\",
+              \"id\": 1,
+              \"method\": \"sui_getObject\",
+              \"params\": [\"$COLLECTION_ID\", {\"showContent\": true}]
+            }")
+
+          echo "Collection Status:"
+          echo "$RESPONSE" | jq '.result.data.content.fields | {current_supply, minting_active, mint_price}'
+
+      - name: Check KAWSAY Treasury
+        run: |
+          TREASURY_ID="${{ vars.NEXT_PUBLIC_KAWSAY_TREASURY_ID }}"
+          if [ -z "$TREASURY_ID" ]; then
+            echo "Treasury ID not set, skipping"
+            exit 0
+          fi
+
+          RESPONSE=$(curl -s -X POST https://fullnode.testnet.sui.io:443 \
+            -H "Content-Type: application/json" \
+            -d "{
+              \"jsonrpc\": \"2.0\",
+              \"id\": 1,
+              \"method\": \"sui_getObject\",
+              \"params\": [\"$TREASURY_ID\", {\"showContent\": true}]
+            }")
+
+          echo "Treasury Status:"
+          echo "$RESPONSE" | jq '.result.data.content.fields | {total_supply, protocol_balance}'

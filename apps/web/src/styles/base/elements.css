@@ -1,0 +1,275 @@
+/**
+ * HTML ELEMENT DEFAULTS
+ * Base styles for HTML elements
+ * Sets the foundation for the pixel art aesthetic
+ */
+
+@layer base {
+  /* ============================================
+     DOCUMENT
+     ============================================ */
+
+  html {
+    font-family: var(--font-pixel-alt), monospace;
+    font-size: 16px;
+    background: var(--ui-void);
+    color: var(--ui-bone);
+  }
+
+  body {
+    background: var(--ui-void);
+    color: var(--ui-bone);
+    overflow-x: hidden;
+  }
+
+  /* ============================================
+     HEADINGS
+     ============================================ */
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-pixel);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ui-bone);
+  }
+
+  h1 {
+    font-size: 24px;
+    line-height: 1.2;
+  }
+
+  h2 {
+    font-size: 16px;
+    line-height: 1.3;
+  }
+
+  h3 {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  h4, h5, h6 {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+
+  /* ============================================
+     TEXT
+     ============================================ */
+
+  p {
+    font-family: var(--font-pixel-alt);
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--ui-ash);
+  }
+
+  small {
+    font-size: 12px;
+  }
+
+  strong, b {
+    font-weight: bold;
+  }
+
+  em, i {
+    font-style: italic;
+  }
+
+  /* ============================================
+     LINKS
+     ============================================ */
+
+  a {
+    color: var(--esmeralda-bright);
+    transition: color 0.05s steps(2);
+  }
+
+  a:hover {
+    color: var(--esmeralda-mint);
+  }
+
+  a:active {
+    color: var(--esmeralda-sacred);
+  }
+
+  /* ============================================
+     LISTS
+     ============================================ */
+
+  ul, ol {
+    padding-left: 24px;
+  }
+
+  li {
+    font-family: var(--font-pixel-alt);
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--ui-ash);
+  }
+
+  /* Pixel bullet points */
+  ul li::marker {
+    content: '◆ ';
+    color: var(--esmeralda-sacred);
+  }
+
+  ol li::marker {
+    color: var(--oro-sun);
+  }
+
+  /* ============================================
+     CODE & PRE
+     ============================================ */
+
+  code {
+    font-family: var(--font-mono), monospace;
+    font-size: 0.875em;
+    padding: 2px 6px;
+    background: var(--ui-night);
+    border: 2px solid var(--ui-slate);
+    color: var(--esmeralda-bright);
+  }
+
+  pre {
+    font-family: var(--font-mono), monospace;
+    font-size: 14px;
+    padding: 16px;
+    background: var(--ui-night);
+    border: 4px solid var(--ui-slate);
+    overflow-x: auto;
+    color: var(--ui-bone);
+  }
+
+  pre code {
+    padding: 0;
+    background: transparent;
+    border: none;
+  }
+
+  /* ============================================
+     BLOCKQUOTE
+     ============================================ */
+
+  blockquote {
+    padding-left: 16px;
+    border-left: 4px solid var(--esmeralda-sacred);
+    font-family: var(--font-pixel-alt);
+    font-style: italic;
+    color: var(--ui-ash);
+  }
+
+  /* ============================================
+     HORIZONTAL RULE
+     ============================================ */
+
+  hr {
+    border: none;
+    height: 4px;
+    background: var(--ui-slate);
+    margin: 24px 0;
+  }
+
+  /* ============================================
+     TABLES
+     ============================================ */
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-pixel-alt);
+    font-size: 14px;
+  }
+
+  th, td {
+    padding: 8px 12px;
+    border: 4px solid var(--ui-slate);
+    text-align: left;
+  }
+
+  th {
+    font-family: var(--font-pixel);
+    font-size: 10px;
+    text-transform: uppercase;
+    background: var(--ui-stone);
+    color: var(--esmeralda-bright);
+  }
+
+  tr:nth-child(even) {
+    background: var(--ui-night);
+  }
+
+  /* ============================================
+     FORMS
+     ============================================ */
+
+  label {
+    font-family: var(--font-pixel);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ui-bone);
+  }
+
+  input,
+  textarea,
+  select {
+    font-family: var(--font-pixel-alt);
+    font-size: 14px;
+    padding: 8px 12px;
+    background: var(--ui-night);
+    border: 4px solid var(--ui-slate);
+    color: var(--ui-bone);
+    outline: none;
+    transition: border-color 0.05s steps(2);
+  }
+
+  input:focus,
+  textarea:focus,
+  select:focus {
+    border-color: var(--esmeralda-sacred);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--ui-ash);
+  }
+
+  /* ============================================
+     SELECTION
+     ============================================ */
+
+  ::selection {
+    background: var(--esmeralda-sacred);
+    color: var(--ui-void);
+  }
+
+  /* ============================================
+     SCROLLBAR (Webkit)
+     ============================================ */
+
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--ui-void);
+    border-left: 4px solid var(--ui-slate);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--esmeralda-sacred);
+    border: 2px solid var(--ui-void);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--esmeralda-bright);
+  }
+
+  /* Firefox scrollbar */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--esmeralda-sacred) var(--ui-void);
+  }
+}

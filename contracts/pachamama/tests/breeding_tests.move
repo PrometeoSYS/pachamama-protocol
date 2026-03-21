@@ -235,10 +235,11 @@ module pachamama::breeding_tests {
 
     #[test]
     fun test_ritual_costs() {
-        assert!(breeding::get_ritual_cost(1) == 50_000_000_000, 0);  // 50 KAWSAY
-        assert!(breeding::get_ritual_cost(2) == 100_000_000_000, 1); // 100 KAWSAY
-        assert!(breeding::get_ritual_cost(3) == 200_000_000_000, 2); // 200 KAWSAY
-        assert!(breeding::get_ritual_cost(4) == 500_000_000_000, 3); // 500 KAWSAY
+        // Ritual costs SUPER expensive (high reward opportunity)
+        assert!(breeding::get_ritual_cost(1) == 250_000_000_000, 0);    // 250 KAWSAY (Pachamama)
+        assert!(breeding::get_ritual_cost(2) == 500_000_000_000, 1);    // 500 KAWSAY (Inti)
+        assert!(breeding::get_ritual_cost(3) == 1_000_000_000_000, 2);  // 1,000 KAWSAY (Quilla)
+        assert!(breeding::get_ritual_cost(4) == 2_500_000_000_000, 3);  // 2,500 KAWSAY (Viracocha)
     }
 
     // ===== Twins Tests =====

@@ -97,11 +97,19 @@ module pachamama::breeding {
     const RITUAL_QUILLA: u8 = 3;           // Moon offering - +20% legendary chance
     const RITUAL_VIRACOCHA: u8 = 4;        // Supreme offering - +50% all bonuses
 
-    // Ritual costs (in KAWSAY)
-    const RITUAL_COST_PACHAMAMA: u64 = 50_000_000_000;   // 50 KAWSAY
-    const RITUAL_COST_INTI: u64 = 100_000_000_000;       // 100 KAWSAY
-    const RITUAL_COST_QUILLA: u64 = 200_000_000_000;     // 200 KAWSAY
-    const RITUAL_COST_VIRACOCHA: u64 = 500_000_000_000;  // 500 KAWSAY
+    // Ritual costs (in KAWSAY) - EXPENSIVE (high reward opportunity)
+    const RITUAL_COST_PACHAMAMA: u64 = 250_000_000_000;    // 250 KAWSAY (5x)
+    const RITUAL_COST_INTI: u64 = 500_000_000_000;         // 500 KAWSAY (5x)
+    const RITUAL_COST_QUILLA: u64 = 1_000_000_000_000;     // 1,000 KAWSAY (5x)
+    const RITUAL_COST_VIRACOCHA: u64 = 2_500_000_000_000;  // 2,500 KAWSAY (5x)
+
+    // SUI fees for breeding actions (in MIST, 1 SUI = 1_000_000_000 MIST)
+    // Standard 1 SUI fee for all breeding actions
+    const SUI_FEE_BREEDING_BASE: u64 = 1_000_000_000;     // 1 SUI per breeding
+    const SUI_FEE_RITUAL_PACHAMAMA: u64 = 1_000_000_000;  // 1 SUI
+    const SUI_FEE_RITUAL_INTI: u64 = 1_000_000_000;       // 1 SUI
+    const SUI_FEE_RITUAL_QUILLA: u64 = 1_000_000_000;     // 1 SUI
+    const SUI_FEE_RITUAL_VIRACOCHA: u64 = 1_000_000_000;  // 1 SUI
 
     // Elemental compatibility bonuses (basis points)
     const COMPAT_BONUS_STEAM: u64 = 2000;      // IGNIS + LOTUS = Steam (20%)
@@ -578,6 +586,9 @@ module pachamama::breeding {
         parent2_memory: &Option<AncestralMemory>,
         ctx: &mut TxContext
     ): BreedingPair {
+        // Validate ritual type (0-4: NONE, PACHAMAMA, INTI, QUILLA, VIRACOCHA)
+        assert!(ritual_type <= RITUAL_VIRACOCHA, EInvalidRitual);
+
         let gestation = get_gestation_period(lunar_phase);
         let is_optimal = is_optimal_conditions(parent1_lineage, season, lunar_phase) ||
                         is_optimal_conditions(parent2_lineage, season, lunar_phase);
@@ -701,10 +712,16 @@ module pachamama::breeding {
 
         pair.is_complete = true;
 
-        let offspring_generation = if (pair.parent1_generation > pair.parent2_generation) {
-            pair.parent1_generation + 1
+        // Calculate offspring generation (max of parents + 1, capped at MAX_GENERATION)
+        let max_parent_gen = if (pair.parent1_generation > pair.parent2_generation) {
+            pair.parent1_generation
         } else {
-            pair.parent2_generation + 1
+            pair.parent2_generation
+        };
+        let offspring_generation = if (max_parent_gen >= MAX_GENERATION) {
+            MAX_GENERATION
+        } else {
+            max_parent_gen + 1
         };
 
         let is_special = pair.offspring_type >= OFFSPRING_MUTANTE_MENOR;
@@ -854,6 +871,21 @@ module pachamama::breeding {
     public fun ritual_inti(): u8 { RITUAL_INTI }
     public fun ritual_quilla(): u8 { RITUAL_QUILLA }
     public fun ritual_viracocha(): u8 { RITUAL_VIRACOCHA }
+
+    // SUI fee getters for breeding actions
+    public fun get_sui_fee_breeding(): u64 { SUI_FEE_BREEDING_BASE }
+    public fun get_sui_fee_ritual(ritual_type: u8): u64 {
+        if (ritual_type == RITUAL_PACHAMAMA) { SUI_FEE_RITUAL_PACHAMAMA }
+        else if (ritual_type == RITUAL_INTI) { SUI_FEE_RITUAL_INTI }
+        else if (ritual_type == RITUAL_QUILLA) { SUI_FEE_RITUAL_QUILLA }
+        else if (ritual_type == RITUAL_VIRACOCHA) { SUI_FEE_RITUAL_VIRACOCHA }
+        else { 0 }
+    }
+
+    /// Get total SUI fee for a breeding operation (base + ritual if any)
+    public fun get_total_sui_fee(ritual_type: u8): u64 {
+        SUI_FEE_BREEDING_BASE + get_sui_fee_ritual(ritual_type)
+    }
 
     // ===== Test Functions =====
     #[test_only]

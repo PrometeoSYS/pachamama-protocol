@@ -5,7 +5,9 @@
 module pachamama::kawsay {
     use sui::coin::{Self, Coin, TreasuryCap};
     use sui::balance::{Self, Balance};
+    use sui::sui::SUI;
     use sui::event;
+    use pachamama::guardian::AdminCap;
 
     // ===== Error codes =====
     const EInsufficientBalance: u64 = 0;
@@ -21,11 +23,13 @@ module pachamama::kawsay {
     const EInvalidAction: u64 = 10;
     const EAchievementAlreadyClaimed: u64 = 11;
     const EAchievementNotReached: u64 = 12;
+    const EMonthlyPoolExhausted: u64 = 13;
 
     // ===== Constants =====
 
-    /// Maximum KAWSAY per wallet (anti-speculation)
-    const MAX_WALLET_BALANCE: u64 = 100_000_000_000_000; // 100,000 KAWSAY (9 decimals)
+    /// NO wallet limit - decentralized philosophy
+    /// Whales bring value and liquidity to the ecosystem
+    const MAX_WALLET_BALANCE: u64 = 18_446_744_073_709_551_615; // u64::MAX - no practical limit
 
     /// Monthly pool for distribution
     const MONTHLY_POOL: u64 = 10_000_000_000_000_000; // 10,000,000 KAWSAY
@@ -33,8 +37,8 @@ module pachamama::kawsay {
     /// Protocol fee: 1% on claims (100 basis points)
     const PROTOCOL_FEE_BPS: u64 = 100;
 
-    /// Decay rate: 1% per day after 30 days inactivity (basis points)
-    const DECAY_RATE_BPS: u64 = 100; // 1%
+    /// Decay rate: 0.5% per day after 30 days inactivity (lighter)
+    const DECAY_RATE_BPS: u64 = 50; // 0.5% (was 1%)
 
     /// Inactivity threshold (epochs, ~30 days)
     const INACTIVITY_THRESHOLD: u64 = 30;
@@ -45,15 +49,33 @@ module pachamama::kawsay {
     /// Minimum claim interval (epochs, ~1 day)
     const MIN_CLAIM_INTERVAL: u64 = 1;
 
+    /// Maximum epochs to claim at once (prevents overflow)
+    /// 365 epochs = ~1 year, prevents extreme accumulation
+    const MAX_CLAIMABLE_EPOCHS: u64 = 365;
+
     /// Basis points denominator
     const BPS_DENOMINATOR: u64 = 10_000;
 
+    // ===== SUI Fee Constants (anti-spam + backup revenue) =====
+    // All fees in MIST (1 SUI = 1_000_000_000 MIST)
+    // Standard 1 SUI fee for all major actions
+    const SUI_FEE_BREEDING: u64 = 1_000_000_000;    // 1 SUI
+    const SUI_FEE_EVOLUTION: u64 = 1_000_000_000;   // 1 SUI
+    const SUI_FEE_RITUAL: u64 = 1_000_000_000;      // 1 SUI
+    const SUI_FEE_RENAME: u64 = 1_000_000_000;      // 1 SUI
+    const SUI_FEE_ARTIFACT: u64 = 1_000_000_000;    // 1 SUI
+    const SUI_FEE_TIME_TRAVEL: u64 = 1_000_000_000; // 1 SUI
+    const SUI_FEE_RESCUE_SUPAY: u64 = 1_000_000_000;// 1 SUI
+    const SUI_FEE_COSMETIC: u64 = 1_000_000_000;    // 1 SUI
+    const SUI_FEE_HEALING: u64 = 1_000_000_000;     // 1 SUI
+
     // ===== Base Generation Rates (per epoch, with 9 decimals) =====
-    const BASE_ALTUS: u64 = 10_000_000_000; // 10 KAWSAY
-    const BASE_UMBRA: u64 = 12_000_000_000; // 12 KAWSAY
-    const BASE_IGNIS: u64 = 15_000_000_000; // 15 KAWSAY
-    const BASE_LOTUS: u64 = 18_000_000_000; // 18 KAWSAY
-    const BASE_AMARU: u64 = 25_000_000_000; // 25 KAWSAY
+    // REDUCED 90% - Extreme scarcity, players MUST buy KAWSAY
+    const BASE_ALTUS: u64 = 1_000_000_000;  // 1 KAWSAY/day (was 10)
+    const BASE_UMBRA: u64 = 1_200_000_000;  // 1.2 KAWSAY/day (was 12)
+    const BASE_IGNIS: u64 = 1_500_000_000;  // 1.5 KAWSAY/day (was 15)
+    const BASE_LOTUS: u64 = 1_800_000_000;  // 1.8 KAWSAY/day (was 18)
+    const BASE_AMARU: u64 = 2_500_000_000;  // 2.5 KAWSAY/day (was 25)
 
     // ===== Level Multipliers (basis points, 10000 = 1x) =====
     const LEVEL_1_MULT: u64 = 10000; // 1.0x
@@ -62,6 +84,35 @@ module pachamama::kawsay {
     const LEVEL_4_MULT: u64 = 17500; // 1.75x
     const LEVEL_5_MULT: u64 = 20000; // 2.0x
     const LEVEL_6_MULT: u64 = 25000; // 2.5x
+
+    // ===== Generation Multipliers (basis points, 10000 = 1x) =====
+    // Bred Guardians earn progressively less to control inflation
+    const GENERATION_MULT_G0: u64 = 10000; // 100% - Genesis
+    const GENERATION_MULT_G1: u64 = 8500;  // 85%
+    const GENERATION_MULT_G2: u64 = 7000;  // 70%
+    const GENERATION_MULT_G3: u64 = 5500;  // 55%
+    const GENERATION_MULT_G4: u64 = 4000;  // 40%
+    const GENERATION_MULT_G5: u64 = 2500;  // 25% - Min for G5+
+
+    // ===== Lucky Day Multipliers (basis points) =====
+    // Variable ratio reinforcement for engagement
+    const LUCK_NORMAL: u64 = 10000;   // 70% chance - 1.0x
+    const LUCK_GOOD: u64 = 12500;     // 20% chance - 1.25x
+    const LUCK_GREAT: u64 = 15000;    // 8% chance - 1.5x
+    const LUCK_LUCKY: u64 = 20000;    // 1.9% chance - 2.0x
+    const LUCK_BLESSED: u64 = 30000;  // 0.1% chance - 3.0x
+
+    // ===== Streak Bonuses (basis points) =====
+    const STREAK_BONUS_7_DAYS: u64 = 500;   // +5%
+    const STREAK_BONUS_14_DAYS: u64 = 1000; // +10%
+    const STREAK_BONUS_30_DAYS: u64 = 1500; // +15%
+    const STREAK_BONUS_60_DAYS: u64 = 2000; // +20%
+    const STREAK_BONUS_90_DAYS: u64 = 2500; // +25% max
+
+    // ===== Emission Reduction (LIGHTER - be friendly to whales) =====
+    const QUARTERLY_EPOCHS: u64 = 90;       // ~90 days per quarter
+    const QUARTERLY_DECAY_BPS: u64 = 300;   // 3% reduction per quarter (was 5%)
+    const MAX_EMISSION_DECAY_QUARTERS: u64 = 8; // Cap at 24% total reduction (was 50%)
 
     // ===== Staking Bonuses (basis points) =====
     const STAKING_BONUS_7_DAYS: u64 = 500;   // +5%
@@ -77,43 +128,44 @@ module pachamama::kawsay {
     const ACHIEVEMENT_100000_KAWSAY: u64 = 100_000_000_000_000; // 100,000 KAWSAY
 
     // ===== Costs (with 9 decimals) - SINKS =====
+    // INCREASED 5x - Players must collect/trade KAWSAY
 
-    // Breeding costs (exponential)
-    const COST_BREEDING_G0: u64 = 100_000_000_000;     // 100 KAWSAY
-    const COST_BREEDING_G1: u64 = 300_000_000_000;     // 300 KAWSAY
-    const COST_BREEDING_G2: u64 = 900_000_000_000;     // 900 KAWSAY
-    const COST_BREEDING_G3: u64 = 2_700_000_000_000;   // 2,700 KAWSAY
-    const COST_BREEDING_G4: u64 = 8_100_000_000_000;   // 8,100 KAWSAY
+    // Breeding costs (exponential, 5x increase)
+    const COST_BREEDING_G0: u64 = 500_000_000_000;      // 500 KAWSAY (was 100)
+    const COST_BREEDING_G1: u64 = 1_500_000_000_000;    // 1,500 KAWSAY (was 300)
+    const COST_BREEDING_G2: u64 = 4_500_000_000_000;    // 4,500 KAWSAY (was 900)
+    const COST_BREEDING_G3: u64 = 13_500_000_000_000;   // 13,500 KAWSAY (was 2,700)
+    const COST_BREEDING_G4: u64 = 40_500_000_000_000;   // 40,500 KAWSAY (was 8,100)
 
-    // Ritual costs (breeding enhancement)
-    const COST_RITUAL_PACHAMAMA: u64 = 50_000_000_000;   // 50 KAWSAY
-    const COST_RITUAL_INTI: u64 = 100_000_000_000;       // 100 KAWSAY
-    const COST_RITUAL_QUILLA: u64 = 200_000_000_000;     // 200 KAWSAY
-    const COST_RITUAL_VIRACOCHA: u64 = 500_000_000_000;  // 500 KAWSAY
+    // Ritual costs (breeding enhancement, 5x increase)
+    const COST_RITUAL_PACHAMAMA: u64 = 250_000_000_000;    // 250 KAWSAY (was 50)
+    const COST_RITUAL_INTI: u64 = 500_000_000_000;         // 500 KAWSAY (was 100)
+    const COST_RITUAL_QUILLA: u64 = 1_000_000_000_000;     // 1,000 KAWSAY (was 200)
+    const COST_RITUAL_VIRACOCHA: u64 = 2_500_000_000_000;  // 2,500 KAWSAY (was 500)
 
-    // Guardian actions
-    const COST_RENAME: u64 = 25_000_000_000;              // 25 KAWSAY
-    const COST_EVOLUTION_LVL4: u64 = 50_000_000_000;      // 50 KAWSAY (level 4+ evolution)
-    const COST_EVOLUTION_LVL5: u64 = 100_000_000_000;     // 100 KAWSAY
-    const COST_EVOLUTION_LVL6: u64 = 250_000_000_000;     // 250 KAWSAY
-    const COST_CHANGE_AFFIRMATION: u64 = 10_000_000_000;  // 10 KAWSAY
-    const COST_UNLOCK_COSMETIC: u64 = 75_000_000_000;     // 75 KAWSAY
-    const COST_SPECIAL_BLESSING: u64 = 150_000_000_000;   // 150 KAWSAY
+    // Guardian actions (5x increase)
+    const COST_RENAME: u64 = 100_000_000_000;             // 100 KAWSAY (was 25)
+    const COST_EVOLUTION_LVL4: u64 = 250_000_000_000;     // 250 KAWSAY (was 50)
+    const COST_EVOLUTION_LVL5: u64 = 500_000_000_000;     // 500 KAWSAY (was 100)
+    const COST_EVOLUTION_LVL6: u64 = 1_250_000_000_000;   // 1,250 KAWSAY (was 250)
+    const COST_CHANGE_AFFIRMATION: u64 = 50_000_000_000;  // 50 KAWSAY (was 10)
+    const COST_UNLOCK_COSMETIC: u64 = 300_000_000_000;    // 300 KAWSAY (was 75)
+    const COST_SPECIAL_BLESSING: u64 = 750_000_000_000;   // 750 KAWSAY (was 150)
 
-    // Emergency/rescue actions
-    const COST_WAKE_HIBERNATION: u64 = 75_000_000_000;    // 75 KAWSAY
-    const COST_HEALING_MIN: u64 = 25_000_000_000;         // 25 KAWSAY
-    const COST_HEALING_MAX: u64 = 100_000_000_000;        // 100 KAWSAY
-    const COST_RESCUE_SUPAY: u64 = 500_000_000_000;       // 500 KAWSAY
+    // Emergency/rescue actions (5x increase)
+    const COST_WAKE_HIBERNATION: u64 = 300_000_000_000;   // 300 KAWSAY (was 75)
+    const COST_HEALING_MIN: u64 = 100_000_000_000;        // 100 KAWSAY (was 25)
+    const COST_HEALING_MAX: u64 = 500_000_000_000;        // 500 KAWSAY (was 100)
+    const COST_RESCUE_SUPAY: u64 = 2_500_000_000_000;     // 2,500 KAWSAY (was 500)
 
-    // Special features
-    const COST_TIME_TRAVEL: u64 = 50_000_000_000;         // 50 KAWSAY
-    const COST_ARTIFACT_BASIC: u64 = 50_000_000_000;      // 50 KAWSAY
-    const COST_ARTIFACT_RARE: u64 = 200_000_000_000;      // 200 KAWSAY
-    const COST_ARTIFACT_LEGENDARY: u64 = 1_000_000_000_000; // 1,000 KAWSAY
+    // Special features (5x increase)
+    const COST_TIME_TRAVEL: u64 = 250_000_000_000;        // 250 KAWSAY (was 50)
+    const COST_ARTIFACT_BASIC: u64 = 250_000_000_000;     // 250 KAWSAY (was 50)
+    const COST_ARTIFACT_RARE: u64 = 1_000_000_000_000;    // 1,000 KAWSAY (was 200)
+    const COST_ARTIFACT_LEGENDARY: u64 = 5_000_000_000_000; // 5,000 KAWSAY (was 1,000)
 
-    // Seasonal events
-    const COST_EVENT_PARTICIPATION: u64 = 20_000_000_000; // 20 KAWSAY
+    // Seasonal events (5x increase)
+    const COST_EVENT_PARTICIPATION: u64 = 100_000_000_000; // 100 KAWSAY (was 20)
 
     // ===== Lineage IDs (must match guardian.move) =====
     const LINEAGE_ALTUS: u8 = 0;
@@ -149,18 +201,24 @@ module pachamama::kawsay {
         community_pool: Balance<KAWSAY>,
         /// Protocol fee pool (1% of all claims)
         protocol_pool: Balance<KAWSAY>,
+        /// SUI fee pool (anti-spam fees, backup revenue)
+        sui_pool: Balance<SUI>,
         /// Total KAWSAY ever minted
         total_minted: u64,
         /// Total KAWSAY burned
         total_burned: u64,
-        /// Total protocol fees collected
+        /// Total protocol fees collected (KAWSAY)
         total_protocol_fees: u64,
+        /// Total SUI fees collected
+        total_sui_fees: u64,
         /// Current epoch for tracking
         current_epoch: u64,
         /// Monthly pool remaining
         monthly_pool_remaining: u64,
         /// Last pool reset epoch
         last_pool_reset: u64,
+        /// Launch epoch for emission reduction calculation
+        launch_epoch: u64,
     }
 
     /// Staking record for a Guardian
@@ -193,6 +251,10 @@ module pachamama::kawsay {
         achievements: u64,
         /// Total burned by this guardian
         total_burned: u64,
+        /// Current claim streak (days)
+        current_streak: u64,
+        /// Longest streak ever achieved
+        longest_streak: u64,
     }
 
     /// Achievement badge NFT
@@ -267,6 +329,38 @@ module pachamama::kawsay {
         source: vector<u8>,
     }
 
+    public struct ProtocolFeesWithdrawn has copy, drop {
+        amount: u64,
+        remaining: u64,
+        recipient: address,
+    }
+
+    public struct LuckyDayTriggered has copy, drop {
+        guardian_id: ID,
+        luck_type: u8,  // 0=normal, 1=good, 2=great, 3=lucky, 4=blessed
+        multiplier: u64,
+        epoch: u64,
+    }
+
+    public struct StreakUpdated has copy, drop {
+        guardian_id: ID,
+        current_streak: u64,
+        longest_streak: u64,
+        streak_bonus_bps: u64,
+    }
+
+    public struct SuiFeeCollected has copy, drop {
+        amount: u64,
+        action: vector<u8>,
+        total_collected: u64,
+    }
+
+    public struct SuiFeesWithdrawn has copy, drop {
+        amount: u64,
+        remaining: u64,
+        recipient: address,
+    }
+
     // ===== Init =====
 
     fun init(witness: KAWSAY, ctx: &mut TxContext) {
@@ -287,12 +381,15 @@ module pachamama::kawsay {
             cap: treasury_cap,
             community_pool: balance::zero(),
             protocol_pool: balance::zero(),
+            sui_pool: balance::zero(),
             total_minted: 0,
             total_burned: 0,
             total_protocol_fees: 0,
+            total_sui_fees: 0,
             current_epoch: tx_context::epoch(ctx),
             monthly_pool_remaining: MONTHLY_POOL,
             last_pool_reset: tx_context::epoch(ctx),
+            launch_epoch: tx_context::epoch(ctx),
         };
 
         transfer::share_object(treasury);
@@ -327,12 +424,13 @@ module pachamama::kawsay {
 
     /// Get base rate for a lineage
     public fun get_base_rate(lineage: u8): u64 {
+        assert!(lineage <= LINEAGE_AMARU, EInvalidLineage);
+
         if (lineage == LINEAGE_ALTUS) { BASE_ALTUS }
         else if (lineage == LINEAGE_UMBRA) { BASE_UMBRA }
         else if (lineage == LINEAGE_IGNIS) { BASE_IGNIS }
         else if (lineage == LINEAGE_LOTUS) { BASE_LOTUS }
-        else if (lineage == LINEAGE_AMARU) { BASE_AMARU }
-        else { BASE_ALTUS }
+        else { BASE_AMARU } // lineage == LINEAGE_AMARU (validated above)
     }
 
     /// Get level multiplier
@@ -345,7 +443,89 @@ module pachamama::kawsay {
         else { LEVEL_6_MULT }
     }
 
-    /// Calculate KAWSAY to claim with staking bonus
+    /// Get generation multiplier (bred Guardians earn less)
+    public fun get_generation_multiplier(generation: u64): u64 {
+        if (generation == 0) { GENERATION_MULT_G0 }
+        else if (generation == 1) { GENERATION_MULT_G1 }
+        else if (generation == 2) { GENERATION_MULT_G2 }
+        else if (generation == 3) { GENERATION_MULT_G3 }
+        else if (generation == 4) { GENERATION_MULT_G4 }
+        else { GENERATION_MULT_G5 } // G5+ all get minimum
+    }
+
+    /// Get luck multiplier for a given epoch and guardian
+    /// Uses deterministic randomness based on epoch + guardian bytes
+    public fun get_luck_multiplier(epoch: u64, guardian_id: &ID): u64 {
+        // Create pseudo-random seed from epoch and guardian ID
+        let id_bytes = object::id_to_bytes(guardian_id);
+        let seed = epoch + (*vector::borrow(&id_bytes, 0) as u64);
+        let roll = seed % 1000; // 0-999
+
+        if (roll < 1) { LUCK_BLESSED }       // 0.1% - Blessed Day (3x)
+        else if (roll < 20) { LUCK_LUCKY }   // 1.9% - Lucky Day (2x)
+        else if (roll < 100) { LUCK_GREAT }  // 8% - Great Day (1.5x)
+        else if (roll < 300) { LUCK_GOOD }   // 20% - Good Day (1.25x)
+        else { LUCK_NORMAL }                  // 70% - Normal Day (1x)
+    }
+
+    /// Get streak bonus based on consecutive claim days
+    public fun get_streak_bonus(streak_days: u64): u64 {
+        if (streak_days >= 90) { STREAK_BONUS_90_DAYS }
+        else if (streak_days >= 60) { STREAK_BONUS_60_DAYS }
+        else if (streak_days >= 30) { STREAK_BONUS_30_DAYS }
+        else if (streak_days >= 14) { STREAK_BONUS_14_DAYS }
+        else if (streak_days >= 7) { STREAK_BONUS_7_DAYS }
+        else { 0 }
+    }
+
+    /// Get emission multiplier based on quarters since launch
+    /// Decreases by 5% each quarter, capped at 50% total reduction
+    public fun get_emission_multiplier(launch_epoch: u64, current_epoch: u64): u64 {
+        if (current_epoch <= launch_epoch) {
+            return 10000 // 100%
+        };
+
+        let epochs_since_launch = current_epoch - launch_epoch;
+        let quarters = epochs_since_launch / QUARTERLY_EPOCHS;
+
+        // Cap at MAX_EMISSION_DECAY_QUARTERS
+        let capped_quarters = if (quarters > MAX_EMISSION_DECAY_QUARTERS) {
+            MAX_EMISSION_DECAY_QUARTERS
+        } else {
+            quarters
+        };
+
+        // Calculate: 10000 * (0.95)^quarters
+        // Using iterative multiplication to avoid overflow
+        let mut multiplier = 10000u64;
+        let mut i = 0;
+        while (i < capped_quarters) {
+            multiplier = (multiplier * 9500) / 10000;
+            i = i + 1;
+        };
+        multiplier
+    }
+
+    /// Update streak on claim
+    fun update_streak(receipt: &mut ClaimReceipt, current_epoch: u64) {
+        let epochs_since_last = current_epoch - receipt.last_claim_epoch;
+
+        if (epochs_since_last <= 2) {
+            // Claim within 2 epochs - streak continues
+            receipt.current_streak = receipt.current_streak + 1;
+        } else {
+            // Streak broken - reset to 1
+            receipt.current_streak = 1;
+        };
+
+        // Update longest streak if needed
+        if (receipt.current_streak > receipt.longest_streak) {
+            receipt.longest_streak = receipt.current_streak;
+        };
+    }
+
+    /// Calculate KAWSAY to claim with all multipliers
+    /// Note: epochs_since_last_claim is capped at MAX_CLAIMABLE_EPOCHS to prevent overflow
     public fun calculate_claimable(
         lineage: u8,
         level: u64,
@@ -357,10 +537,67 @@ module pachamama::kawsay {
             return 0
         };
 
-        let base_amount = calculate_generation_rate(lineage, level) * epochs_since_last_claim;
+        // Cap epochs to prevent overflow in multiplication
+        // Max: 62.5B * 365 * 1.5 (with bonus) = ~34T < u64 max
+        let capped_epochs = if (epochs_since_last_claim > MAX_CLAIMABLE_EPOCHS) {
+            MAX_CLAIMABLE_EPOCHS
+        } else {
+            epochs_since_last_claim
+        };
+
+        let base_amount = calculate_generation_rate(lineage, level) * capped_epochs;
 
         // Apply staking bonus
         let bonus_amount = (base_amount * staking_bonus_bps) / BPS_DENOMINATOR;
+
+        base_amount + bonus_amount
+    }
+
+    /// Calculate KAWSAY with all advanced multipliers (generation, luck, streak, emission)
+    public fun calculate_claimable_advanced(
+        lineage: u8,
+        level: u64,
+        generation: u64,
+        epochs_since_last_claim: u64,
+        is_hibernating: bool,
+        staking_bonus_bps: u64,
+        streak_days: u64,
+        luck_multiplier: u64,
+        emission_multiplier: u64,
+    ): u64 {
+        if (is_hibernating) {
+            return 0
+        };
+
+        // Cap epochs to prevent overflow
+        let capped_epochs = if (epochs_since_last_claim > MAX_CLAIMABLE_EPOCHS) {
+            MAX_CLAIMABLE_EPOCHS
+        } else {
+            epochs_since_last_claim
+        };
+
+        // Base rate with level multiplier
+        let base_rate = calculate_generation_rate(lineage, level);
+
+        // Apply generation penalty
+        let gen_multiplier = get_generation_multiplier(generation);
+        let gen_adjusted = (base_rate * gen_multiplier) / BPS_DENOMINATOR;
+
+        // Apply emission reduction (quarterly decay)
+        let emission_adjusted = (gen_adjusted * emission_multiplier) / BPS_DENOMINATOR;
+
+        // Apply luck multiplier
+        let luck_adjusted = (emission_adjusted * luck_multiplier) / BPS_DENOMINATOR;
+
+        // Calculate base amount for epochs
+        let base_amount = luck_adjusted * capped_epochs;
+
+        // Calculate all additive bonuses
+        let streak_bonus = get_streak_bonus(streak_days);
+        let total_bonus_bps = staking_bonus_bps + streak_bonus;
+
+        // Apply bonuses
+        let bonus_amount = (base_amount * total_bonus_bps) / BPS_DENOMINATOR;
 
         base_amount + bonus_amount
     }
@@ -472,13 +709,65 @@ module pachamama::kawsay {
     }
 
     /// Withdraw from protocol pool (admin only, for project sustainability)
+    /// IMPORTANT: Requires AdminCap from guardian module for security
     public fun withdraw_protocol_fees(
+        _admin: &AdminCap,
         treasury: &mut KawsayTreasury,
         amount: u64,
         ctx: &mut TxContext
     ): Coin<KAWSAY> {
+        assert!(amount > 0, EZeroAmount);
         assert!(balance::value(&treasury.protocol_pool) >= amount, EInsufficientBalance);
+
+        let remaining = balance::value(&treasury.protocol_pool) - amount;
+
+        event::emit(ProtocolFeesWithdrawn {
+            amount,
+            remaining,
+            recipient: ctx.sender(),
+        });
+
         coin::from_balance(balance::split(&mut treasury.protocol_pool, amount), ctx)
+    }
+
+    /// Collect SUI fee for an action (anti-spam + backup revenue)
+    public fun collect_sui_fee(
+        treasury: &mut KawsayTreasury,
+        payment: Coin<SUI>,
+        action: vector<u8>,
+    ) {
+        let amount = coin::value(&payment);
+        assert!(amount > 0, EZeroAmount);
+
+        balance::join(&mut treasury.sui_pool, coin::into_balance(payment));
+        treasury.total_sui_fees = treasury.total_sui_fees + amount;
+
+        event::emit(SuiFeeCollected {
+            amount,
+            action,
+            total_collected: treasury.total_sui_fees,
+        });
+    }
+
+    /// Withdraw SUI fees (admin only, for project sustainability)
+    public fun withdraw_sui_fees(
+        _admin: &AdminCap,
+        treasury: &mut KawsayTreasury,
+        amount: u64,
+        ctx: &mut TxContext
+    ): Coin<SUI> {
+        assert!(amount > 0, EZeroAmount);
+        assert!(balance::value(&treasury.sui_pool) >= amount, EInsufficientBalance);
+
+        let remaining = balance::value(&treasury.sui_pool) - amount;
+
+        event::emit(SuiFeesWithdrawn {
+            amount,
+            remaining,
+            recipient: ctx.sender(),
+        });
+
+        coin::from_balance(balance::split(&mut treasury.sui_pool, amount), ctx)
     }
 
     /// Create a claim receipt for a Guardian
@@ -494,6 +783,8 @@ module pachamama::kawsay {
             claim_count: 0,
             achievements: 0,
             total_burned: 0,
+            current_streak: 0,
+            longest_streak: 0,
         }
     }
 
@@ -516,12 +807,28 @@ module pachamama::kawsay {
 
         assert!(epochs_since_claim >= MIN_CLAIM_INTERVAL, EClaimTooSoon);
 
+        // Reset monthly pool if a new month has started (every ~30 epochs)
+        let epochs_since_reset = current_epoch - treasury.last_pool_reset;
+        if (epochs_since_reset >= 30) {
+            treasury.monthly_pool_remaining = MONTHLY_POOL;
+            treasury.last_pool_reset = current_epoch;
+        };
+
         // Update staking record
         update_staking_record(staking_record, current_epoch);
         let staking_bonus = calculate_staking_bonus(staking_record.total_epochs_staked);
 
         // Calculate gross amount with staking bonus
-        let gross_amount = calculate_claimable(lineage, level, epochs_since_claim, false, staking_bonus);
+        let mut gross_amount = calculate_claimable(lineage, level, epochs_since_claim, false, staking_bonus);
+
+        // Enforce monthly pool limit - cap claim to remaining pool
+        if (gross_amount > treasury.monthly_pool_remaining) {
+            gross_amount = treasury.monthly_pool_remaining;
+        };
+        assert!(gross_amount > 0, EMonthlyPoolExhausted);
+
+        // Deduct from monthly pool
+        treasury.monthly_pool_remaining = treasury.monthly_pool_remaining - gross_amount;
 
         // Calculate 1% protocol fee
         let protocol_fee = (gross_amount * PROTOCOL_FEE_BPS) / BPS_DENOMINATOR;
@@ -646,6 +953,7 @@ module pachamama::kawsay {
     }
 
     /// Calculate decay amount based on inactivity
+    /// Note: days_over is capped to prevent overflow in multiplication
     public fun calculate_decay(
         balance_amount: u64,
         epochs_inactive: u64,
@@ -655,7 +963,12 @@ module pachamama::kawsay {
         };
 
         let days_over = epochs_inactive - INACTIVITY_THRESHOLD;
-        let decay_amount = (balance_amount * DECAY_RATE_BPS * days_over) / 10000;
+
+        // Cap days_over to prevent overflow
+        // Max: 100T * 100 * 365 = 3.65e18 < u64 max
+        let capped_days = if (days_over > 365) { 365 } else { days_over };
+
+        let decay_amount = (balance_amount * DECAY_RATE_BPS * capped_days) / 10000;
         let max_decay = balance_amount / 2;
 
         if (decay_amount > max_decay) {
@@ -709,6 +1022,17 @@ module pachamama::kawsay {
     public fun get_artifact_legendary_cost(): u64 { COST_ARTIFACT_LEGENDARY }
     public fun get_event_participation_cost(): u64 { COST_EVENT_PARTICIPATION }
 
+    // ===== SUI Fee Getters =====
+    public fun get_sui_fee_breeding(): u64 { SUI_FEE_BREEDING }
+    public fun get_sui_fee_evolution(): u64 { SUI_FEE_EVOLUTION }
+    public fun get_sui_fee_ritual(): u64 { SUI_FEE_RITUAL }
+    public fun get_sui_fee_rename(): u64 { SUI_FEE_RENAME }
+    public fun get_sui_fee_artifact(): u64 { SUI_FEE_ARTIFACT }
+    public fun get_sui_fee_time_travel(): u64 { SUI_FEE_TIME_TRAVEL }
+    public fun get_sui_fee_rescue_supay(): u64 { SUI_FEE_RESCUE_SUPAY }
+    public fun get_sui_fee_cosmetic(): u64 { SUI_FEE_COSMETIC }
+    public fun get_sui_fee_healing(): u64 { SUI_FEE_HEALING }
+
     // ===== Action Type Getters =====
     public fun action_breeding(): u8 { ACTION_BREEDING }
     public fun action_ritual(): u8 { ACTION_RITUAL }
@@ -736,6 +1060,12 @@ module pachamama::kawsay {
     public fun monthly_pool_remaining(treasury: &KawsayTreasury): u64 {
         treasury.monthly_pool_remaining
     }
+    public fun sui_pool_balance(treasury: &KawsayTreasury): u64 {
+        balance::value(&treasury.sui_pool)
+    }
+    public fun total_sui_fees(treasury: &KawsayTreasury): u64 {
+        treasury.total_sui_fees
+    }
 
     // ===== Staking Record View Functions =====
     public fun staking_guardian_id(record: &StakingRecord): ID { record.guardian_id }
@@ -751,6 +1081,11 @@ module pachamama::kawsay {
     public fun receipt_claim_count(receipt: &ClaimReceipt): u64 { receipt.claim_count }
     public fun receipt_achievements(receipt: &ClaimReceipt): u64 { receipt.achievements }
     public fun receipt_total_burned(receipt: &ClaimReceipt): u64 { receipt.total_burned }
+    public fun receipt_current_streak(receipt: &ClaimReceipt): u64 { receipt.current_streak }
+    public fun receipt_longest_streak(receipt: &ClaimReceipt): u64 { receipt.longest_streak }
+
+    // ===== Treasury Additional View Functions =====
+    public fun treasury_launch_epoch(treasury: &KawsayTreasury): u64 { treasury.launch_epoch }
 
     // ===== Constants Getters =====
     public fun max_wallet_balance(): u64 { MAX_WALLET_BALANCE }
@@ -758,6 +1093,47 @@ module pachamama::kawsay {
     public fun inactivity_threshold(): u64 { INACTIVITY_THRESHOLD }
     public fun decay_rate_bps(): u64 { DECAY_RATE_BPS }
     public fun protocol_fee_bps(): u64 { PROTOCOL_FEE_BPS }
+
+    // ===== Entry Functions for User Transactions =====
+
+    /// Initialize KAWSAY tracking for a Guardian (creates ClaimReceipt and StakingRecord)
+    /// Call this once per Guardian before claiming
+    entry fun initialize_guardian_kawsay(
+        guardian_id: ID,
+        ctx: &mut TxContext
+    ) {
+        let receipt = create_claim_receipt(guardian_id, ctx);
+        let staking_record = create_staking_record(guardian_id, ctx);
+
+        // Transfer to sender (owner of Guardian)
+        transfer::public_transfer(receipt, tx_context::sender(ctx));
+        transfer::public_transfer(staking_record, tx_context::sender(ctx));
+    }
+
+    /// Claim KAWSAY entry point - requires initialized ClaimReceipt and StakingRecord
+    /// Guardian must not be hibernating
+    entry fun claim_kawsay_entry(
+        treasury: &mut KawsayTreasury,
+        receipt: &mut ClaimReceipt,
+        staking_record: &mut StakingRecord,
+        lineage: u8,
+        level: u64,
+        is_hibernating: bool,
+        ctx: &mut TxContext
+    ) {
+        let kawsay_coin = claim_kawsay(
+            treasury,
+            receipt,
+            staking_record,
+            lineage,
+            level,
+            is_hibernating,
+            ctx
+        );
+
+        // Transfer claimed KAWSAY to user
+        transfer::public_transfer(kawsay_coin, tx_context::sender(ctx));
+    }
 
     // ===== Test Functions =====
     #[test_only]

@@ -120,14 +120,14 @@ export function Tooltip({
 
   return (
     <>
-      <div
+      <span
         ref={triggerRef}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         className="inline-flex"
       >
         {children}
-      </div>
+      </span>
 
       {isVisible && (
         <div

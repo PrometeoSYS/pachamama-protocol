@@ -31,7 +31,7 @@ export function Container({
   maxWidth = '6xl',
 }: ContainerProps) {
   return (
-    <Component className={`w-full ${maxWidthClasses[maxWidth]} mx-auto px-5 ${className}`}>
+    <Component className={`w-full ${maxWidthClasses[maxWidth]} mx-auto px-4 sm:px-6 lg:px-8 ${className}`}>
       {children}
     </Component>
   )
