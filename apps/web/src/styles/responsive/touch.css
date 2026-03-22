@@ -1,0 +1,293 @@
+/**
+ * TOUCH-FRIENDLY STYLES
+ * Optimizations for touch devices (phones, tablets)
+ *
+ * Touch target minimums:
+ * - WCAG 2.5.8 AA: 24x24px
+ * - WCAG 2.5.5 AAA / Apple: 44x44px
+ * - Material Design: 48x48px
+ *
+ * We target 44x44px for best accessibility
+ */
+
+/* ============================================
+   TOUCH DEVICE DETECTION
+   Using pointer: coarse media query
+   ============================================ */
+
+/* Touch devices (phones, tablets) */
+@media (pointer: coarse) {
+  /* Increase all interactive element sizes */
+  button,
+  a,
+  [role="button"],
+  [role="link"],
+  input[type="checkbox"],
+  input[type="radio"],
+  .clickable,
+  .interactive {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Links need more padding for touch */
+  a:not(.btn) {
+    padding: 8px 4px;
+    margin: -8px -4px;
+  }
+
+  /* Checkbox and radio larger hit areas */
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+  }
+
+  /* Dropdown items need more height */
+  [role="option"],
+  [role="menuitem"],
+  .dropdown-item,
+  .menu-item {
+    min-height: 48px;
+    padding: 12px 16px;
+  }
+
+  /* Tab items */
+  [role="tab"],
+  .tab {
+    min-height: 44px;
+    padding: 12px 16px;
+  }
+
+  /* Slider/range inputs */
+  input[type="range"] {
+    height: 44px;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* Close buttons */
+  .close-btn,
+  [aria-label*="close"],
+  [aria-label*="Close"] {
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+  }
+
+  /* Icon buttons */
+  .icon-btn,
+  button:has(svg:only-child) {
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+  }
+
+  /* Tooltip triggers */
+  [data-tooltip],
+  .tooltip-trigger {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* ============================================
+   PREVENT DOUBLE-TAP ZOOM
+   For interactive elements
+   ============================================ */
+
+@media (pointer: coarse) {
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+}
+
+/* ============================================
+   DISABLE HOVER EFFECTS ON TOUCH
+   Prevents sticky hover states
+   ============================================ */
+
+@media (hover: none) {
+  /* Remove hover backgrounds */
+  button:hover,
+  a:hover,
+  .btn:hover {
+    /* Keep normal state, no hover effect */
+  }
+
+  /* Use active state instead */
+  button:active,
+  a:active,
+  .btn:active {
+    opacity: 0.8;
+    transform: scale(0.98);
+  }
+}
+
+/* ============================================
+   TOUCH FEEDBACK
+   Visual feedback for touch interactions
+   ============================================ */
+
+@media (pointer: coarse) {
+  /* Active state feedback */
+  button:active,
+  .btn:active,
+  [role="button"]:active {
+    transform: scale(0.97);
+    transition: transform 0.1s ease;
+  }
+
+  /* Pixel button press effect */
+  .btn-pixel:active {
+    transform: translate(var(--shadow-offset, 2px), var(--shadow-offset, 2px));
+    box-shadow: none !important;
+  }
+
+  /* Ripple effect for material-style feedback */
+  .touch-ripple {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .touch-ripple::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, rgba(255,255,255,0.3) 10%, transparent 10%);
+    background-size: 1000% 1000%;
+    background-position: center;
+    opacity: 0;
+    transition: opacity 0.3s, background-size 0.3s;
+    pointer-events: none;
+  }
+
+  .touch-ripple:active::after {
+    background-size: 100% 100%;
+    opacity: 1;
+    transition: 0s;
+  }
+}
+
+/* ============================================
+   SCROLLING OPTIMIZATIONS
+   Smooth scrolling for touch
+   ============================================ */
+
+@media (pointer: coarse) {
+  /* Momentum scrolling */
+  .scrollable,
+  .overflow-auto,
+  .overflow-y-auto,
+  .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+  }
+
+  /* Hide scrollbars on touch (cleaner UI) */
+  .scrollable::-webkit-scrollbar,
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scrollable,
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  /* Snap scrolling for carousels */
+  .snap-scroll {
+    scroll-snap-type: x mandatory;
+    scroll-padding: 16px;
+  }
+
+  .snap-scroll > * {
+    scroll-snap-align: start;
+  }
+}
+
+/* ============================================
+   SAFE AREAS
+   For devices with notches/home indicators
+   ============================================ */
+
+@supports (padding: env(safe-area-inset-bottom)) {
+  /* Bottom navigation safe area */
+  .nav-bottom,
+  .bottom-bar,
+  .fixed-bottom {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  /* Top safe area */
+  .nav-top,
+  .top-bar,
+  .fixed-top {
+    padding-top: calc(16px + env(safe-area-inset-top));
+  }
+
+  /* Full page safe areas */
+  .safe-area {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* ============================================
+   KEYBOARD HANDLING
+   Adjustments when virtual keyboard is open
+   ============================================ */
+
+@media (pointer: coarse) {
+  /* When input is focused, ensure visibility */
+  input:focus,
+  textarea:focus {
+    scroll-margin-bottom: 200px;
+  }
+
+  /* Sticky elements should account for keyboard */
+  .sticky-bottom {
+    position: sticky;
+    bottom: 0;
+    transition: transform 0.3s ease;
+  }
+}
+
+/* ============================================
+   WALLET CONNECT BUTTON
+   Specifically sized for mobile
+   ============================================ */
+
+@media (pointer: coarse) {
+  .wallet-connect-btn,
+  [class*="ConnectButton"] {
+    min-height: 48px !important;
+    min-width: 140px !important;
+    padding: 12px 20px !important;
+    font-size: 12px !important;
+  }
+
+  /* Wallet dropdown items */
+  .wallet-option,
+  .wallet-list-item {
+    min-height: 52px;
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  /* Balance display */
+  .balance-badge {
+    min-height: 36px;
+    padding: 8px 12px;
+    font-size: 11px;
+  }
+}

@@ -1,0 +1,11 @@
+/**
+ * RESPONSIVE DESIGN SYSTEM
+ * Mobile-first approach with pixel art aesthetic preservation
+ *
+ * Architecture:
+ * - breakpoints.css: Media query utilities and component overrides
+ * - touch.css: Touch-friendly sizing for mobile
+ */
+
+@import './breakpoints.css';
+@import './touch.css';

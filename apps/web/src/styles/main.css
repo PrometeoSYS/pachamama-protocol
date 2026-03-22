@@ -49,3 +49,10 @@
    Overrides and pixel-specific utilities
    ============================================ */
 @import './utilities/index.css';
+
+/* ============================================
+   7. RESPONSIVE LAYER
+   Mobile-first breakpoints and touch optimizations
+   Highest specificity for responsive overrides
+   ============================================ */
+@import './responsive/index.css';

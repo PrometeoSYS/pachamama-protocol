@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Press_Start_2P, VT323 } from 'next/font/google'
 import { Providers } from './providers'
 import './globals.css'
@@ -20,6 +20,16 @@ const pixelFontAlt = VT323({
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pachamamaprotocol.com'
 
+// Viewport configuration (Next.js 16+ pattern)
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  userScalable: true,
+  viewportFit: 'cover',
+  themeColor: '#0A0A0F',
+}
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
@@ -31,6 +41,21 @@ export const metadata: Metadata = {
   authors: [{ name: 'Pachamama Protocol' }],
   creator: 'Pachamama Protocol',
   publisher: 'Pachamama Protocol',
+  // Mobile & PWA optimizations
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'Pachamama',
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  other: {
+    'mobile-web-app-capable': 'yes',
+    'apple-mobile-web-app-capable': 'yes',
+    'apple-mobile-web-app-status-bar-style': 'black-translucent',
+    'msapplication-TileColor': '#0A0A0F',
+  },
   robots: {
     index: true,
     follow: true,
