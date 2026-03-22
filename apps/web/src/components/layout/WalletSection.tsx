@@ -7,6 +7,7 @@ import { useWalletBalances } from '@/hooks/useWalletBalances'
 import { useMobileWallet } from '@/hooks/useMobileWallet'
 import { formatAddress } from '@/lib/utils'
 import { MobileWalletButton } from '@/components/wallet/MobileWalletPrompt'
+import { QRCodeButton } from '@/components/wallet/QRCodeModal'
 
 // ============================================================================
 // WalletSection Component
@@ -50,10 +51,16 @@ export function WalletSection() {
       return <MobileWalletButton />
     }
 
-    // Desktop or wallet browser - show standard connect button
+    // Desktop or wallet browser - show standard connect button with QR option
     return (
-      <div className="wallet-connect-btn [&_button]:!bg-[var(--esmeralda-sacred)] [&_button]:!border-4 [&_button]:!border-[var(--esmeralda-bright)] [&_button]:!text-[var(--ui-void)] [&_button]:!font-[var(--font-pixel)] [&_button]:!text-[10px] [&_button]:!uppercase [&_button]:!shadow-[4px_4px_0_0_var(--ui-void)] [&_button]:!rounded-none [&_button]:!px-4 [&_button]:!py-2 [&_button]:!min-h-[44px] [&_button]:hover:!bg-[var(--esmeralda-bright)] [&_button]:active:!translate-x-1 [&_button]:active:!translate-y-1 [&_button]:active:!shadow-none">
-        <ConnectButton />
+      <div className="flex items-center gap-2">
+        {/* QR Code button for mobile users scanning from desktop */}
+        <QRCodeButton className="hidden sm:flex" />
+
+        {/* Main connect button */}
+        <div className="wallet-connect-btn [&_button]:!bg-[var(--esmeralda-sacred)] [&_button]:!border-4 [&_button]:!border-[var(--esmeralda-bright)] [&_button]:!text-[var(--ui-void)] [&_button]:!font-[var(--font-pixel)] [&_button]:!text-[10px] [&_button]:!uppercase [&_button]:!shadow-[4px_4px_0_0_var(--ui-void)] [&_button]:!rounded-none [&_button]:!px-4 [&_button]:!py-2 [&_button]:!min-h-[44px] [&_button]:hover:!bg-[var(--esmeralda-bright)] [&_button]:active:!translate-x-1 [&_button]:active:!translate-y-1 [&_button]:active:!shadow-none">
+          <ConnectButton />
+        </div>
       </div>
     )
   }
