@@ -23,6 +23,7 @@ module pachamama::population {
     const EGuardianNotHealthy: u64 = 10;
     const EInvalidTarget: u64 = 11;
     const EMaxVictimsReached: u64 = 12;
+    const EInvalidOwnerAddress: u64 = 13;
 
     // ===== Constants =====
 
@@ -335,6 +336,8 @@ module pachamama::population {
         clock: &Clock,
         ctx: &mut TxContext,
     ): UkuPachaHold {
+        // Validate owner is not zero address to prevent orphaned captures
+        assert!(owner != @0x0, EInvalidOwnerAddress);
         assert!(state.supay_enabled, ESupayNotActive);
         assert!(
             state.supay_victims_this_cycle < SUPAY_MAX_VICTIMS_PER_HUNT,

@@ -1,6 +1,6 @@
 /// Artifacts and Sacred Plants - Items from Guardian deaths and ritual use
 /// Lineage-specific artifacts and 8 sacred plant medicines
-#[allow(unused_const, unused_field, lint(public_entry))]
+#[allow(unused_const, unused_field)]
 module pachamama::artifacts {
     use std::string::String;
     use sui::event;

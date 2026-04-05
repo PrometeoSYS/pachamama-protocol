@@ -4,8 +4,8 @@ module pachamama::population_tests {
     use sui::test_scenario::{Self as ts, Scenario};
     use sui::clock::{Self, Clock};
     use sui::coin::{Self, Coin};
-    use pachamama::population::{Self, PopulationState, PopulationAdminCap, UkuPachaHold, HibernationRecord};
-    use pachamama::kawsay::{Self, KAWSAY};
+    use pachamama::population::{Self, PopulationState, PopulationAdminCap};
+    use pachamama::kawsay::{Self, KAWSAY, KawsayTreasury};
 
     // Test addresses
     const ADMIN: address = @0xAD;
@@ -560,6 +560,555 @@ module pachamama::population_tests {
             ts::return_shared(state);
         };
 
+        ts::end(scenario);
+    }
+
+    // ===== Additional View Function Tests =====
+
+    #[test]
+    fun test_get_supay_stats() {
+        let mut scenario = setup_test();
+
+        ts::next_tx(&mut scenario, ADMIN);
+        {
+            let state = ts::take_shared<PopulationState>(&scenario);
+
+            let (total_captured, total_rescued, total_perished, enabled) =
+                population::get_supay_stats(&state);
+
+            assert!(total_captured == 0, 0);
+            assert!(total_rescued == 0, 1);
+            assert!(total_perished == 0, 2);
+            assert!(enabled, 3);
+
+            ts::return_shared(state);
+        };
+
+        ts::end(scenario);
+    }
+
+    #[test]
+    fun test_get_pachakuti_stats() {
+        let mut scenario = setup_test();
+
+        ts::next_tx(&mut scenario, ADMIN);
+        {
+            let state = ts::take_shared<PopulationState>(&scenario);
+
+            let (total_events, total_survivors, total_victims, enabled) =
+                population::get_pachakuti_stats(&state);
+
+            assert!(total_events == 0, 0);
+            assert!(total_survivors == 0, 1);
+            assert!(total_victims == 0, 2);
+            assert!(enabled, 3);
+
+            ts::return_shared(state);
+        };
+
+        ts::end(scenario);
+    }
+
+    #[test]
+    fun test_can_hibernate_basic() {
+        let mut scenario = setup_test();
+        let clock = create_test_clock(&mut scenario, DAY_MS);
+
+        ts::next_tx(&mut scenario, ADMIN);
+        {
+            // With last_hibernation_end = 0, should always be able to hibernate
+            let can = population::can_hibernate(0, &clock);
+            assert!(can, 0);
+
+            // With recent hibernation, should not be able to hibernate
+            let can_recent = population::can_hibernate(DAY_MS - 1000, &clock);
+            assert!(!can_recent, 1);
+        };
+
+        clock::destroy_for_testing(clock);
+        ts::end(scenario);
+    }
+
+    #[test]
+    fun test_initial_state_stats() {
+        let mut scenario = setup_test();
+
+        ts::next_tx(&mut scenario, ADMIN);
+        {
+            let state = ts::take_shared<PopulationState>(&scenario);
+
+            let (created, alive, _hibernating, dead, captured) = population::get_stats(&state);
+
+            // Initial stats should be all zeros
+            assert!(created == 0, 0);
+            assert!(alive == 0, 1);
+            assert!(dead == 0, 2);
+            assert!(captured == 0, 3);
+
+            ts::return_shared(state);
+        };
+
+        ts::end(scenario);
+    }
+
+    // ===== Can Be Captured Tests =====
+
+    #[test]
+    fun test_can_be_captured_not_hibernating() {
+        // Non-hibernating guardians can always be captured
+        let can = population::can_be_captured(false, 0, 5000);
+        assert!(can, 0);
+
+        let can2 = population::can_be_captured(false, 8000, 1000);
+        assert!(can2, 1);
+    }
+
+    #[test]
+    fun test_can_be_captured_hibernating_protected() {
+        // Hibernating with 80% protection (8000 bps)
+        // random_value < 8000 means protected
+        let protected = population::can_be_captured(true, 8000, 5000);
+        assert!(!protected, 0);
+
+        let protected2 = population::can_be_captured(true, 8000, 7999);
+        assert!(!protected2, 1);
+    }
+
+    #[test]
+    fun test_can_be_captured_hibernating_not_protected() {
+        // Hibernating with 80% protection (8000 bps)
+        // random_value >= 8000 means not protected
+        let not_protected = population::can_be_captured(true, 8000, 8000);
+        assert!(not_protected, 0);
+
+        let not_protected2 = population::can_be_captured(true, 8000, 10000);
+        assert!(not_protected2, 1);
+    }
+
+    #[test]
+    fun test_can_be_captured_hibernating_full_protection() {
+        // With 100% protection (10000 bps), always protected
+        let protected = population::can_be_captured(true, 10000, 9999);
+        assert!(!protected, 0);
+    }
+
+    #[test]
+    fun test_can_be_captured_hibernating_no_protection() {
+        // With 0% protection, never protected (same as not hibernating)
+        let not_protected = population::can_be_captured(true, 0, 0);
+        assert!(not_protected, 0);
+    }
+
+    // ===== Hold Info Tests =====
+
+    #[test]
+    fun test_get_hold_info() {
+        let mut scenario = setup_test();
+        let clock = create_test_clock(&mut scenario, DAY_MS * 52); // After hunt cooldown
+
+        ts::next_tx(&mut scenario, ADMIN);
+        {
+            let mut state = ts::take_shared<PopulationState>(&scenario);
+            let admin_cap = ts::take_from_sender<PopulationAdminCap>(&scenario);
+
+            // Register a guardian and capture it
+            population::register_guardian_birth(&mut state);
+            let guardian_id = object::id_from_address(@0x100);
+
+            let hold = population::capture_guardian(
+                &admin_cap,
+                &mut state,
+                guardian_id,
+                USER1,
+                &clock,
+                ts::ctx(&mut scenario),
+            );
+
+            // Get hold info
+            let (id, owner, captured_at, release_at, rescue_cost) =
+                population::get_hold_info(&hold);
+
+            assert!(id == guardian_id, 0);
+            assert!(owner == USER1, 1);
+            assert!(captured_at == DAY_MS * 52, 2);
+            assert!(release_at > captured_at, 3);
+            assert!(rescue_cost > 0, 4);
+
+            // Clean up
+            transfer::public_transfer(hold, USER1);
+            ts::return_to_sender(&scenario, admin_cap);
+            ts::return_shared(state);
+        };
+
+        clock::destroy_for_testing(clock);
+        ts::end(scenario);
+    }
+
+    // ===== Hibernation Info Tests =====
+
+    #[test]
+    fun test_get_hibernation_info() {
+        let mut scenario = setup_test();
+        let clock = create_test_clock(&mut scenario, DAY_MS);
+
+        ts::next_tx(&mut scenario, USER1);
+        {
+            let mut state = ts::take_shared<PopulationState>(&scenario);
+            let guardian_id = object::id_from_address(@0x200);
+
+            // Start hibernation (min duration is 7 days)
+            let record = population::start_hibernation(
+                &mut state,
+                guardian_id,
+                USER1,
+                WEEK_MS * 2, // 2 weeks duration
+                &clock,
+                ts::ctx(&mut scenario),
+            );
+
+            // Get hibernation info
+            let (id, owner, started_at, wake_at, protection) =
+                population::get_hibernation_info(&record);
+
+            assert!(id == guardian_id, 0);
+            assert!(owner == USER1, 1);
+            assert!(started_at == DAY_MS, 2);
+            assert!(wake_at > started_at, 3);
+            assert!(protection > 0, 4);
+
+            // Clean up
+            transfer::public_transfer(record, USER1);
+            ts::return_shared(state);
+        };
+
+        clock::destroy_for_testing(clock);
+        ts::end(scenario);
+    }
+
+    // ===== Is Protected Test =====
+
+    #[test]
+    fun test_is_protected() {
+        let mut scenario = setup_test();
+        let clock = create_test_clock(&mut scenario, DAY_MS);
+
+        ts::next_tx(&mut scenario, USER1);
+        {
+            let mut state = ts::take_shared<PopulationState>(&scenario);
+            let guardian_id = object::id_from_address(@0x300);
+
+            // Start hibernation
+            let record = population::start_hibernation(
+                &mut state,
+                guardian_id,
+                USER1,
+                WEEK_MS * 2,
+                &clock,
+                ts::ctx(&mut scenario),
+            );
+
+            // Should be protected while hibernating
+            let protected = population::is_protected(&record);
+            assert!(protected, 0);
+
+            // Clean up
+            transfer::public_transfer(record, USER1);
+            ts::return_shared(state);
+        };
+
+        clock::destroy_for_testing(clock);
+        ts::end(scenario);
+    }
+
+    // ===== Rescue from Supay Tests =====
+
+    #[test]
+    fun test_rescue_from_supay() {
+        let mut scenario = ts::begin(ADMIN);
+
+        // Initialize both modules
+        {
+            population::init_for_testing(ts::ctx(&mut scenario));
+        };
+        ts::next_tx(&mut scenario, ADMIN);
+        {
+            kawsay::init_for_testing(ts::ctx(&mut scenario));
+        };
+
+        ts::next_tx(&mut scenario, ADMIN);
+        let clock = create_test_clock(&mut scenario, DAY_MS * 100);
+        {
+            let mut state = ts::take_shared<PopulationState>(&scenario);
+            let admin_cap = ts::take_from_sender<PopulationAdminCap>(&scenario);
+            let mut treasury = ts::take_shared<KawsayTreasury>(&scenario);
+
+            // Register and capture a guardian
+            population::register_guardian_birth(&mut state);
+            let guardian_id = object::id_from_address(@0x999);
+            let hold = population::capture_guardian(
+                &admin_cap,
+                &mut state,
+                guardian_id,
+                USER1,
+                &clock,
+                ts::ctx(&mut scenario),
+            );
+
+            // Get rescue cost
+            let (_, _, _, _, rescue_cost) = population::get_hold_info(&hold);
+
+            // Mint KAWSAY for rescue
+            let payment = kawsay::mint(
+                &mut treasury,
+                rescue_cost,
+                USER1,
+                b"rescue_payment",
+                ts::ctx(&mut scenario),
+            );
+
+            // Rescue the guardian
+            let rescued_id = population::rescue_from_supay(
+                &mut state,
+                hold,
+                payment,
+                &clock,
+                ts::ctx(&mut scenario),
+            );
+
+            assert!(rescued_id == guardian_id, 0);
+
+            // Check stats - should be alive again
+            let (_, alive, _, _, captured) = population::get_stats(&state);
+            assert!(alive == 1, 1);
+            assert!(captured == 0, 2);
+
+            // Check community pool increased
+            let pool = population::get_community_pool(&state);
+            assert!(pool == rescue_cost, 3);
+
+            ts::return_to_sender(&scenario, admin_cap);
+            ts::return_shared(treasury);
+            ts::return_shared(state);
+        };
+
+        clock::destroy_for_testing(clock);
+        ts::end(scenario);
+    }
+
+    #[test]
+    #[expected_failure(abort_code = population::EInsufficientRescuePayment)]
+    fun test_rescue_insufficient_payment() {
+        let mut scenario = ts::begin(ADMIN);
+
+        // Initialize both modules
+        {
+            population::init_for_testing(ts::ctx(&mut scenario));
+        };
+        ts::next_tx(&mut scenario, ADMIN);
+        {
+            kawsay::init_for_testing(ts::ctx(&mut scenario));
+        };
+
+        ts::next_tx(&mut scenario, ADMIN);
+        let clock = create_test_clock(&mut scenario, DAY_MS * 100);
+        {
+            let mut state = ts::take_shared<PopulationState>(&scenario);
+            let admin_cap = ts::take_from_sender<PopulationAdminCap>(&scenario);
+            let mut treasury = ts::take_shared<KawsayTreasury>(&scenario);
+
+            // Register and capture a guardian
+            population::register_guardian_birth(&mut state);
+            let guardian_id = object::id_from_address(@0x888);
+            let hold = population::capture_guardian(
+                &admin_cap,
+                &mut state,
+                guardian_id,
+                USER1,
+                &clock,
+                ts::ctx(&mut scenario),
+            );
+
+            // Mint insufficient KAWSAY (only 1, need 500)
+            let payment = kawsay::mint(
+                &mut treasury,
+                1_000_000_000, // 1 KAWSAY (need 500)
+                USER1,
+                b"insufficient",
+                ts::ctx(&mut scenario),
+            );
+
+            // Try to rescue - should fail
+            let _rescued_id = population::rescue_from_supay(
+                &mut state,
+                hold,
+                payment,
+                &clock,
+                ts::ctx(&mut scenario),
+            );
+
+            ts::return_to_sender(&scenario, admin_cap);
+            ts::return_shared(treasury);
+            ts::return_shared(state);
+        };
+
+        clock::destroy_for_testing(clock);
+        ts::end(scenario);
+    }
+
+    #[test]
+    #[expected_failure(abort_code = population::ERescueExpired)]
+    fun test_rescue_expired() {
+        let mut scenario = ts::begin(ADMIN);
+
+        // Initialize both modules
+        {
+            population::init_for_testing(ts::ctx(&mut scenario));
+        };
+        ts::next_tx(&mut scenario, ADMIN);
+        {
+            kawsay::init_for_testing(ts::ctx(&mut scenario));
+        };
+
+        ts::next_tx(&mut scenario, ADMIN);
+        let mut clock = create_test_clock(&mut scenario, DAY_MS * 100);
+        {
+            let mut state = ts::take_shared<PopulationState>(&scenario);
+            let admin_cap = ts::take_from_sender<PopulationAdminCap>(&scenario);
+            let mut treasury = ts::take_shared<KawsayTreasury>(&scenario);
+
+            // Register and capture a guardian
+            population::register_guardian_birth(&mut state);
+            let guardian_id = object::id_from_address(@0x777);
+            let hold = population::capture_guardian(
+                &admin_cap,
+                &mut state,
+                guardian_id,
+                USER1,
+                &clock,
+                ts::ctx(&mut scenario),
+            );
+
+            // Get rescue cost
+            let (_, _, _, _, rescue_cost) = population::get_hold_info(&hold);
+
+            // Advance clock past release time (7+ days)
+            clock::set_for_testing(&mut clock, DAY_MS * 100 + WEEK_MS + DAY_MS);
+
+            // Mint KAWSAY for rescue
+            let payment = kawsay::mint(
+                &mut treasury,
+                rescue_cost,
+                USER1,
+                b"rescue_payment",
+                ts::ctx(&mut scenario),
+            );
+
+            // Try to rescue - should fail (expired)
+            let _rescued_id = population::rescue_from_supay(
+                &mut state,
+                hold,
+                payment,
+                &clock,
+                ts::ctx(&mut scenario),
+            );
+
+            ts::return_to_sender(&scenario, admin_cap);
+            ts::return_shared(treasury);
+            ts::return_shared(state);
+        };
+
+        clock::destroy_for_testing(clock);
+        ts::end(scenario);
+    }
+
+    #[test]
+    #[expected_failure(abort_code = population::EInvalidOwnerAddress)]
+    fun test_capture_invalid_owner() {
+        let mut scenario = setup_test();
+        let clock = create_test_clock(&mut scenario, DAY_MS * 100);
+
+        ts::next_tx(&mut scenario, ADMIN);
+        {
+            let mut state = ts::take_shared<PopulationState>(&scenario);
+            let admin_cap = ts::take_from_sender<PopulationAdminCap>(&scenario);
+
+            population::register_guardian_birth(&mut state);
+            let guardian_id = object::id_from_address(@0x666);
+
+            // Try to capture with zero address owner - should fail
+            let hold = population::capture_guardian(
+                &admin_cap,
+                &mut state,
+                guardian_id,
+                @0x0, // Invalid zero address
+                &clock,
+                ts::ctx(&mut scenario),
+            );
+
+            // This line won't execute due to expected failure
+            transfer::public_transfer(hold, ADMIN);
+            ts::return_to_sender(&scenario, admin_cap);
+            ts::return_shared(state);
+        };
+
+        clock::destroy_for_testing(clock);
+        ts::end(scenario);
+    }
+
+    #[test]
+    #[expected_failure(abort_code = population::EMaxVictimsReached)]
+    fun test_capture_max_victims_reached() {
+        let mut scenario = setup_test();
+        let clock = create_test_clock(&mut scenario, DAY_MS * 100);
+
+        ts::next_tx(&mut scenario, ADMIN);
+        {
+            let mut state = ts::take_shared<PopulationState>(&scenario);
+            let admin_cap = ts::take_from_sender<PopulationAdminCap>(&scenario);
+
+            // Register enough guardians
+            let mut i = 0u64;
+            while (i < 15) {
+                population::register_guardian_birth(&mut state);
+                i = i + 1;
+            };
+
+            // Capture 13 guardians (max per hunt)
+            let mut j = 0u64;
+            while (j < 13) {
+                let guardian_id = object::id_from_address(
+                    sui::address::from_u256((j as u256) + 1000)
+                );
+                let hold = population::capture_guardian(
+                    &admin_cap,
+                    &mut state,
+                    guardian_id,
+                    USER1,
+                    &clock,
+                    ts::ctx(&mut scenario),
+                );
+                transfer::public_transfer(hold, ADMIN);
+                j = j + 1;
+            };
+
+            // Try to capture 14th - should fail
+            let guardian_id = object::id_from_address(@0x1100);
+            let hold = population::capture_guardian(
+                &admin_cap,
+                &mut state,
+                guardian_id,
+                USER1,
+                &clock,
+                ts::ctx(&mut scenario),
+            );
+
+            // This line won't execute due to expected failure
+            transfer::public_transfer(hold, ADMIN);
+            ts::return_to_sender(&scenario, admin_cap);
+            ts::return_shared(state);
+        };
+
+        clock::destroy_for_testing(clock);
         ts::end(scenario);
     }
 }

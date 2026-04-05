@@ -1,7 +1,7 @@
 /// Ownership History - Tracks previous owners for royalty distribution
 /// When a Guardian is sold, 2% royalty is split among all previous owners
 /// Closer to sale = higher percentage (weighted distribution)
-#[allow(unused_const, lint(public_entry))]
+#[allow(unused_const)]
 module pachamama::ownership_history {
     use sui::event;
 

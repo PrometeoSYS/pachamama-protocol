@@ -1,6 +1,6 @@
 /// Disease System - Unquy (diseases) and Virus mechanics
 /// "Las enfermedades que fortalecen" - Diseases that strengthen
-#[allow(unused_const, unused_field, lint(public_entry))]
+#[allow(unused_const, unused_field)]
 module pachamama::diseases {
     use sui::event;
     use sui::clock::{Self, Clock};

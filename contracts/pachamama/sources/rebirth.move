@@ -1,6 +1,6 @@
 /// Rebirth System - Phoenix mechanics and Final Offering
 /// "La muerte no es el fin. Es transformación."
-#[allow(unused_const, unused_field, lint(public_entry))]
+#[allow(unused_const, unused_field, lint(self_transfer))]
 module pachamama::rebirth {
     use sui::event;
     use sui::clock::{Self, Clock};

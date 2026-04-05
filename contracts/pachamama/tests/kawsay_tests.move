@@ -421,4 +421,315 @@ module pachamama::kawsay_tests {
 
         ts::end(scenario);
     }
+
+    // ===== Generation Multiplier Tests =====
+
+    #[test]
+    fun test_generation_multipliers() {
+        // G0 (Genesis): 100%
+        assert!(kawsay::get_generation_multiplier(0) == 10000, 0);
+        // G1: 85%
+        assert!(kawsay::get_generation_multiplier(1) == 8500, 1);
+        // G2: 70%
+        assert!(kawsay::get_generation_multiplier(2) == 7000, 2);
+        // G3: 55%
+        assert!(kawsay::get_generation_multiplier(3) == 5500, 3);
+        // G4: 40%
+        assert!(kawsay::get_generation_multiplier(4) == 4000, 4);
+        // G5+: 25% minimum
+        assert!(kawsay::get_generation_multiplier(5) == 2500, 5);
+        assert!(kawsay::get_generation_multiplier(10) == 2500, 6);
+    }
+
+    // ===== Luck Multiplier Tests =====
+
+    #[test]
+    fun test_luck_multiplier() {
+        let guardian_id = object::id_from_address(@0x123);
+
+        // Luck is deterministic based on epoch and guardian_id
+        // Just verify it returns a valid multiplier (10000-30000 range)
+        let luck = kawsay::get_luck_multiplier(100, &guardian_id);
+        assert!(luck >= 10000 && luck <= 30000, 0);
+
+        let luck2 = kawsay::get_luck_multiplier(200, &guardian_id);
+        assert!(luck2 >= 10000 && luck2 <= 30000, 1);
+    }
+
+    // ===== Streak Bonus Tests =====
+
+    #[test]
+    fun test_streak_bonus() {
+        // No bonus for < 7 days
+        assert!(kawsay::get_streak_bonus(0) == 0, 0);
+        assert!(kawsay::get_streak_bonus(6) == 0, 1);
+
+        // +5% for 7+ days
+        assert!(kawsay::get_streak_bonus(7) == 500, 2);
+        assert!(kawsay::get_streak_bonus(13) == 500, 3);
+
+        // +10% for 14+ days
+        assert!(kawsay::get_streak_bonus(14) == 1000, 4);
+        assert!(kawsay::get_streak_bonus(29) == 1000, 5);
+
+        // +15% for 30+ days
+        assert!(kawsay::get_streak_bonus(30) == 1500, 6);
+        assert!(kawsay::get_streak_bonus(59) == 1500, 7);
+
+        // +20% for 60+ days
+        assert!(kawsay::get_streak_bonus(60) == 2000, 8);
+        assert!(kawsay::get_streak_bonus(89) == 2000, 9);
+
+        // +25% for 90+ days (max)
+        assert!(kawsay::get_streak_bonus(90) == 2500, 10);
+        assert!(kawsay::get_streak_bonus(1000) == 2500, 11);
+    }
+
+    // ===== Emission Multiplier Tests =====
+
+    #[test]
+    fun test_emission_multiplier() {
+        // No reduction in first quarter (epoch 0-89)
+        let mult = kawsay::get_emission_multiplier(0, 50);
+        assert!(mult == 10000, 0);
+
+        // Test that emission multiplier decreases over time
+        let mult_later = kawsay::get_emission_multiplier(0, 500);
+        assert!(mult_later < 10000, 1); // Should be reduced
+
+        // After 8 quarters (max decay): (0.95)^8 ≈ 0.6634 = 6634 bps
+        // Verify it doesn't go below the calculated minimum
+        let mult_max = kawsay::get_emission_multiplier(0, 2000);
+        assert!(mult_max >= 6600, 2); // Allow small margin
+        assert!(mult_max <= 7000, 3);
+    }
+
+    // ===== Calculate Claimable Advanced Tests =====
+
+    #[test]
+    fun test_calculate_claimable_advanced() {
+        // ALTUS, Level 2, G1, 5 epochs, not hibernating, 500 bps staking bonus
+        // calculate_claimable_advanced(lineage, level, generation, epochs, is_hibernating, staking_bonus_bps, streak_days, luck_multiplier, emission_multiplier)
+        let amount = kawsay::calculate_claimable_advanced(
+            LINEAGE_ALTUS,  // lineage
+            2,              // level (1.25x)
+            1,              // generation (G1: 85%)
+            5,              // epochs
+            false,          // not hibernating
+            500,            // staking bonus bps
+            7,              // streak_days (7 = +5%)
+            10000,          // luck_multiplier (1.0x)
+            10000,          // emission_multiplier (1.0x)
+        );
+
+        // Base: 1 KAWSAY * 1.25 (level) * 0.85 (gen) = 1.0625 KAWSAY/epoch
+        // For 5 epochs: 5.3125 KAWSAY
+        // With staking bonus (+5%): * 1.05 = ~5.58 KAWSAY
+        // With streak bonus (+5%): included in calculation
+        assert!(amount > 0, 0);
+    }
+
+    #[test]
+    fun test_calculate_claimable_advanced_hibernating() {
+        // Hibernating guardian generates 0
+        let amount = kawsay::calculate_claimable_advanced(
+            LINEAGE_AMARU,
+            6,
+            0,
+            100,
+            true, // hibernating
+            5000,
+            90,     // streak_days
+            10000,  // luck_multiplier
+            10000,  // emission_multiplier
+        );
+        assert!(amount == 0, 0);
+    }
+
+    // ===== Staking Record Tests =====
+
+    #[test]
+    fun test_staking_record_lifecycle() {
+        let mut scenario = setup_test();
+
+        ts::next_tx(&mut scenario, USER1);
+        {
+            let guardian_id = object::id_from_address(@0x456);
+            let mut record = kawsay::create_staking_record(
+                guardian_id,
+                ts::ctx(&mut scenario),
+            );
+
+            // Verify initial state
+            assert!(kawsay::staking_guardian_id(&record) == guardian_id, 0);
+            // staking_start_epoch is set from tx_context::epoch, which is 0 in tests
+            assert!(kawsay::staking_start_epoch(&record) == 0, 1);
+            assert!(kawsay::staking_is_active(&record), 2);
+            assert!(kawsay::staking_total_epochs(&record) == 0, 3);
+            assert!(kawsay::staking_bonus_tier(&record) == 0, 4);
+
+            // Update staking (30 epochs later)
+            kawsay::update_staking_record(&mut record, 30);
+            assert!(kawsay::staking_total_epochs(&record) == 30, 5);
+            assert!(kawsay::staking_bonus_tier(&record) == 2, 6); // 30 days = tier 2
+
+            // End staking
+            kawsay::end_staking(&mut record, 40);
+            assert!(!kawsay::staking_is_active(&record), 7);
+            assert!(kawsay::staking_total_epochs(&record) == 40, 8); // 30 + 10 more
+
+            transfer::public_transfer(record, USER1);
+        };
+
+        ts::end(scenario);
+    }
+
+    // ===== Action Type Tests =====
+
+    #[test]
+    fun test_action_types() {
+        assert!(kawsay::action_breeding() == 0, 0);
+        assert!(kawsay::action_ritual() == 1, 1);
+        assert!(kawsay::action_rename() == 2, 2);
+        assert!(kawsay::action_evolution() == 3, 3);
+        assert!(kawsay::action_cosmetic() == 4, 4);
+        assert!(kawsay::action_healing() == 5, 5);
+        assert!(kawsay::action_rescue() == 6, 6);
+        assert!(kawsay::action_artifact() == 7, 7);
+        assert!(kawsay::action_event() == 8, 8);
+        assert!(kawsay::action_blessing() == 9, 9);
+        assert!(kawsay::action_affirmation() == 10, 10);
+    }
+
+    // ===== SUI Fee Tests =====
+
+    #[test]
+    fun test_sui_fee_constants() {
+        // All fees are 1 SUI (1_000_000_000 MIST)
+        assert!(kawsay::get_sui_fee_breeding() == 1_000_000_000, 0);
+        assert!(kawsay::get_sui_fee_evolution() == 1_000_000_000, 1);
+        assert!(kawsay::get_sui_fee_ritual() == 1_000_000_000, 2);
+        assert!(kawsay::get_sui_fee_rename() == 1_000_000_000, 3);
+        assert!(kawsay::get_sui_fee_artifact() == 1_000_000_000, 4);
+        assert!(kawsay::get_sui_fee_time_travel() == 1_000_000_000, 5);
+        assert!(kawsay::get_sui_fee_rescue_supay() == 1_000_000_000, 6);
+        assert!(kawsay::get_sui_fee_cosmetic() == 1_000_000_000, 7);
+        assert!(kawsay::get_sui_fee_healing() == 1_000_000_000, 8);
+    }
+
+    // ===== Additional Cost Tests =====
+
+    #[test]
+    fun test_additional_costs() {
+        assert!(kawsay::get_rename_cost() == 100_000_000_000, 0);
+        assert!(kawsay::get_affirmation_cost() == 50_000_000_000, 1);
+        assert!(kawsay::get_cosmetic_cost() == 300_000_000_000, 2);
+        assert!(kawsay::get_blessing_cost() == 750_000_000_000, 3);
+        assert!(kawsay::get_artifact_rare_cost() == 1_000_000_000_000, 4);
+        assert!(kawsay::get_artifact_legendary_cost() == 5_000_000_000_000, 5);
+        assert!(kawsay::get_event_participation_cost() == 100_000_000_000, 6);
+    }
+
+    // ===== Treasury View Functions Tests =====
+
+    #[test]
+    fun test_treasury_view_functions() {
+        let mut scenario = setup_test();
+
+        ts::next_tx(&mut scenario, ADMIN);
+        {
+            let treasury = ts::take_shared<KawsayTreasury>(&scenario);
+
+            assert!(kawsay::total_protocol_fees(&treasury) == 0, 0);
+            assert!(kawsay::protocol_pool_balance(&treasury) == 0, 1);
+            assert!(kawsay::monthly_pool_remaining(&treasury) == 10_000_000_000_000_000, 2);
+            assert!(kawsay::sui_pool_balance(&treasury) == 0, 3);
+            assert!(kawsay::total_sui_fees(&treasury) == 0, 4);
+            assert!(kawsay::treasury_launch_epoch(&treasury) == 0, 5);
+
+            ts::return_shared(treasury);
+        };
+
+        ts::end(scenario);
+    }
+
+    // ===== Record Burn Tests =====
+
+    #[test]
+    fun test_record_burn() {
+        let mut scenario = setup_test();
+
+        ts::next_tx(&mut scenario, USER1);
+        {
+            let guardian_id = object::id_from_address(@0x789);
+            let mut receipt = kawsay::create_claim_receipt(guardian_id, ts::ctx(&mut scenario));
+
+            assert!(kawsay::receipt_total_burned(&receipt) == 0, 0);
+
+            kawsay::record_burn(&mut receipt, 100_000_000_000);
+            assert!(kawsay::receipt_total_burned(&receipt) == 100_000_000_000, 1);
+
+            kawsay::record_burn(&mut receipt, 50_000_000_000);
+            assert!(kawsay::receipt_total_burned(&receipt) == 150_000_000_000, 2);
+
+            transfer::public_transfer(receipt, USER1);
+        };
+
+        ts::end(scenario);
+    }
+
+    // ===== Claim Receipt View Functions Tests =====
+
+    #[test]
+    fun test_claim_receipt_view_functions() {
+        let mut scenario = setup_test();
+
+        ts::next_tx(&mut scenario, USER1);
+        {
+            let guardian_id = object::id_from_address(@0xABC);
+            let receipt = kawsay::create_claim_receipt(guardian_id, ts::ctx(&mut scenario));
+
+            assert!(kawsay::receipt_guardian_id(&receipt) == guardian_id, 0);
+            assert!(kawsay::receipt_last_claim(&receipt) == 0, 1);
+            assert!(kawsay::receipt_total_claimed(&receipt) == 0, 2);
+            assert!(kawsay::receipt_claim_count(&receipt) == 0, 3);
+            assert!(kawsay::receipt_achievements(&receipt) == 0, 4);
+            assert!(kawsay::receipt_total_burned(&receipt) == 0, 5);
+            assert!(kawsay::receipt_current_streak(&receipt) == 0, 6);
+            assert!(kawsay::receipt_longest_streak(&receipt) == 0, 7);
+
+            transfer::public_transfer(receipt, USER1);
+        };
+
+        ts::end(scenario);
+    }
+
+    // ===== Unknown Achievement Tests =====
+
+    #[test]
+    fun test_achievement_unknown_type() {
+        // Unknown achievement types return 0 threshold
+        assert!(kawsay::get_achievement_threshold(99) == 0, 0);
+
+        // Unknown achievement names return "Unknown"
+        assert!(kawsay::get_achievement_name(99) == b"Unknown", 1);
+    }
+
+    // ===== Invalid Level Multiplier Tests =====
+
+    #[test]
+    fun test_invalid_level_multiplier() {
+        // Level 0 or beyond 6 should still return something reasonable
+        assert!(kawsay::get_level_multiplier(0) == 10000, 0); // Default to level 1
+        assert!(kawsay::get_level_multiplier(7) == 25000, 1); // Cap at level 6
+    }
+
+    // ===== Invalid Lineage Rate Tests =====
+
+    #[test]
+    #[expected_failure(abort_code = kawsay::EInvalidLineage)]
+    fun test_invalid_lineage_rate() {
+        // Invalid lineage should abort
+        let _ = kawsay::get_base_rate(5);
+    }
 }

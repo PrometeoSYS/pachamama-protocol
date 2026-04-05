@@ -1,6 +1,6 @@
 /// Guardian NFT - Core module for Pachamama Protocol
 /// Genesis collection of 3,333 Guardians with DNA system, lineages, and frequencies
-#[allow(unused_const, lint(public_entry))]
+#[allow(unused_const, lint(public_entry), lint(public_random), untyped_literal)]
 module pachamama::guardian {
     use std::string::{Self, String};
     use sui::url::{Self, Url};
@@ -362,10 +362,12 @@ module pachamama::guardian {
         display::update_version(display_obj);
     }
 
-    /// Admin mint (no payment, for airdrops/team)
+    /// Admin mint with cryptographic randomness (M-05 fix)
+    /// Note: AdminCap required prevents MEV attacks on randomness
     public entry fun admin_mint(
         _admin: &AdminCap,
         collection: &mut Collection,
+        r: &Random,
         lineage: u8,
         recipient: address,
         ctx: &mut TxContext
@@ -374,13 +376,16 @@ module pachamama::guardian {
         assert!(lineage <= 4, EInvalidLineage);
         assert!(can_mint_lineage(collection, lineage), ELineageSupplyReached);
 
-        mint_internal(collection, lineage, recipient, ctx);
+        let mut generator = random::new_generator(r, ctx);
+        mint_internal_secure(collection, lineage, recipient, &mut generator, ctx);
     }
 
-    /// Batch admin mint
+    /// Batch admin mint with cryptographic randomness
+    /// Note: AdminCap required prevents MEV attacks on randomness
     public entry fun admin_mint_batch(
-        admin: &AdminCap,
+        _admin: &AdminCap,
         collection: &mut Collection,
+        r: &Random,
         lineages: vector<u8>,
         recipients: vector<address>,
         ctx: &mut TxContext
@@ -388,11 +393,17 @@ module pachamama::guardian {
         let len = vector::length(&lineages);
         assert!(len == vector::length(&recipients), EInvalidLineage);
 
+        let mut generator = random::new_generator(r, ctx);
         let mut i = 0;
         while (i < len) {
             let lineage = *vector::borrow(&lineages, i);
             let recipient = *vector::borrow(&recipients, i);
-            admin_mint(admin, collection, lineage, recipient, ctx);
+
+            assert!(collection.current_supply < collection.max_supply, EMaxSupplyReached);
+            assert!(lineage <= 4, EInvalidLineage);
+            assert!(can_mint_lineage(collection, lineage), ELineageSupplyReached);
+
+            mint_internal_secure(collection, lineage, recipient, &mut generator, ctx);
             i = i + 1;
         };
     }
@@ -482,8 +493,8 @@ module pachamama::guardian {
         _admin: &AdminCap,
         collection: &mut Collection,
         amount: u64,
-        recipient: address,
-        ctx: &mut TxContext
+        _recipient: address,
+        _ctx: &mut TxContext
     ) {
         assert!(amount <= collection.treasury_balance, EInsufficientPayment);
         collection.treasury_balance = collection.treasury_balance - amount;
@@ -755,7 +766,9 @@ module pachamama::guardian {
 
     // ===== Internal Functions =====
 
-    /// Internal mint logic
+    /// Internal mint logic (legacy - uses predictable DNA)
+    /// Kept for backwards compatibility, use mint_internal_secure for new mints
+    #[allow(unused_function)]
     fun mint_internal(
         collection: &mut Collection,
         lineage: u8,
@@ -771,6 +784,77 @@ module pachamama::guardian {
 
         // Generate DNA (encodes colors, element, frequency)
         let dna = generate_genesis_dna(token_id, lineage, ctx);
+
+        // Get lineage info for name and affirmation
+        let (lineage_name, _element, affirmation) = get_lineage_info(lineage);
+
+        // Calculate sacred number from DNA
+        let sacred_number = numbers::calculate_sacred_from_dna(&dna);
+
+        // Build name
+        let name = build_guardian_name(lineage_name, token_id);
+
+        // Build image URL placeholder
+        let image_url = url::new_unsafe_from_bytes(
+            b"https://aggregator.walrus.site/v1/PLACEHOLDER"
+        );
+
+        let guardian = Guardian {
+            id: object::new(ctx),
+            token_id,
+            name,
+            description: string::utf8(b"Un Guardian de Pachamama Protocol - Mentor vivo conectado con el cosmos"),
+            image_url,
+            lineage,
+            dna,
+            level: LEVEL_SEED,
+            experience: 0,
+            generation: 0, // Genesis
+            parent1_id: option::none(),
+            parent2_id: option::none(),
+            sacred_number,
+            current_affirmation: affirmation,
+            affirmation_count: 1,
+            birth_timestamp: tx_context::epoch(ctx),
+            last_interaction: tx_context::epoch(ctx),
+            is_hibernating: false,
+            health_status: 0,
+            breeding_count: 0,
+            last_breeding: 0,
+            fertility_bonus: 0,
+            epigenetic_flags: 0,
+        };
+
+        event::emit(GuardianMinted {
+            guardian_id: object::id(&guardian),
+            token_id,
+            lineage,
+            generation: 0,
+            sacred_number,
+            minter: tx_context::sender(ctx),
+            recipient,
+        });
+
+        transfer::public_transfer(guardian, recipient);
+    }
+
+    /// Internal mint logic with cryptographic randomness (M-05 fix)
+    fun mint_internal_secure(
+        collection: &mut Collection,
+        lineage: u8,
+        recipient: address,
+        generator: &mut random::RandomGenerator,
+        ctx: &mut TxContext
+    ) {
+        // Increment supply
+        collection.current_supply = collection.current_supply + 1;
+        let token_id = collection.current_supply;
+
+        // Increment lineage supply
+        increment_lineage_supply(collection, lineage);
+
+        // Generate DNA with cryptographic randomness
+        let dna = generate_dna_secure(generator, token_id, lineage);
 
         // Get lineage info for name and affirmation
         let (lineage_name, _element, affirmation) = get_lineage_info(lineage);

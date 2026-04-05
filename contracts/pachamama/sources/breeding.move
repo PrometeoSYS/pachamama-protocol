@@ -1,6 +1,6 @@
 /// Breeding (Tinkuy) - Advanced reproduction system for Pachamama Protocol
 /// Features: Rituals, Cosmic Twins, Elemental Compatibility, Breeding Seasons, Ancestral Memory
-#[allow(unused_const, unused_field, unused_variable, lint(public_entry))]
+#[allow(unused_const, unused_field, unused_variable)]
 module pachamama::breeding {
     use std::string::{Self, String};
     use sui::event;

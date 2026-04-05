@@ -218,4 +218,321 @@ module pachamama::affirmations_tests {
         assert!(affirmations::affirmation_cooldown() == 7, 1);
         assert!(affirmations::total_traditions() == 10, 2);
     }
+
+    // ===== All Traditions Tests =====
+
+    #[test]
+    fun test_all_tradition_affirmations() {
+        // Already tested: Andean, Maya, Buddhist
+        // Test remaining traditions
+        let hindu = affirmations::get_tradition_affirmation(2); // TRADITION_HINDU
+        assert!(hindu == string::utf8(b"Tat Tvam Asi - Tu eres eso"), 0);
+
+        let sufi = affirmations::get_tradition_affirmation(4); // TRADITION_SUFI
+        assert!(sufi == string::utf8(b"La ilaha illallah - No hay mas realidad que la Realidad"), 1);
+
+        let yoruba = affirmations::get_tradition_affirmation(5); // TRADITION_YORUBA
+        assert!(yoruba == string::utf8(b"Ase - Que asi sea"), 2);
+
+        let navajo = affirmations::get_tradition_affirmation(6); // TRADITION_NAVAJO
+        assert!(navajo == string::utf8(b"Hozho - Camino en belleza"), 3);
+
+        let celtic = affirmations::get_tradition_affirmation(7); // TRADITION_CELTIC
+        assert!(celtic == string::utf8(b"Awen - Fluye la inspiracion divina"), 4);
+
+        let egyptian = affirmations::get_tradition_affirmation(8); // TRADITION_EGYPTIAN
+        assert!(egyptian == string::utf8(b"Ankh Wedja Seneb - Vida, prosperidad, salud"), 5);
+
+        let taoist = affirmations::get_tradition_affirmation(9); // TRADITION_TAOIST
+        assert!(taoist == string::utf8(b"Wu Wei - Accion sin accion"), 6);
+    }
+
+    #[test]
+    fun test_all_tradition_frequencies() {
+        // Test all 10 tradition frequencies
+        assert!(affirmations::get_tradition_frequency(0) == 74100, 0);  // Andean: 741 Hz
+        assert!(affirmations::get_tradition_frequency(1) == 52800, 1);  // Maya: 528 Hz
+        assert!(affirmations::get_tradition_frequency(2) == 41700, 2);  // Hindu: 417 Hz
+        assert!(affirmations::get_tradition_frequency(3) == 43200, 3);  // Buddhist: 432 Hz
+        assert!(affirmations::get_tradition_frequency(4) == 39600, 4);  // Sufi: 396 Hz
+        assert!(affirmations::get_tradition_frequency(5) == 28500, 5);  // Yoruba: 285 Hz
+        assert!(affirmations::get_tradition_frequency(6) == 63900, 6);  // Navajo: 639 Hz
+        assert!(affirmations::get_tradition_frequency(7) == 85200, 7);  // Celtic: 852 Hz
+        assert!(affirmations::get_tradition_frequency(8) == 96300, 8);  // Egyptian: 963 Hz
+        assert!(affirmations::get_tradition_frequency(9) == 13610, 9);  // Taoist: 136.1 Hz
+    }
+
+    #[test]
+    fun test_all_tradition_names() {
+        assert!(affirmations::tradition_name(0) == string::utf8(b"Andean"), 0);
+        assert!(affirmations::tradition_name(1) == string::utf8(b"Maya"), 1);
+        assert!(affirmations::tradition_name(2) == string::utf8(b"Hindu"), 2);
+        assert!(affirmations::tradition_name(3) == string::utf8(b"Buddhist"), 3);
+        assert!(affirmations::tradition_name(4) == string::utf8(b"Sufi"), 4);
+        assert!(affirmations::tradition_name(5) == string::utf8(b"Yoruba"), 5);
+        assert!(affirmations::tradition_name(6) == string::utf8(b"Navajo"), 6);
+        assert!(affirmations::tradition_name(7) == string::utf8(b"Celtic"), 7);
+        assert!(affirmations::tradition_name(8) == string::utf8(b"Egyptian"), 8);
+        assert!(affirmations::tradition_name(9) == string::utf8(b"Taoist"), 9);
+    }
+
+    // ===== All Lineages AffirmationData Tests =====
+
+    #[test]
+    fun test_affirmation_data_umbra() {
+        let mut scenario = ts::begin(USER1);
+        {
+            let guardian_id = object::id_from_address(@0x111);
+            let data = affirmations::create_affirmation_data_for_testing(
+                guardian_id,
+                LINEAGE_UMBRA,
+                ts::ctx(&mut scenario)
+            );
+
+            // UMBRA defaults to Celtic tradition
+            assert!(affirmations::data_tradition(&data) == 7, 0); // TRADITION_CELTIC
+            assert!(affirmations::data_frequency(&data) == 85200, 1); // 852 Hz
+
+            transfer::public_transfer(data, USER1);
+        };
+        ts::end(scenario);
+    }
+
+    #[test]
+    fun test_affirmation_data_ignis() {
+        let mut scenario = ts::begin(USER1);
+        {
+            let guardian_id = object::id_from_address(@0x222);
+            let data = affirmations::create_affirmation_data_for_testing(
+                guardian_id,
+                LINEAGE_IGNIS,
+                ts::ctx(&mut scenario)
+            );
+
+            // IGNIS defaults to Hindu tradition
+            assert!(affirmations::data_tradition(&data) == 2, 0); // TRADITION_HINDU
+            assert!(affirmations::data_frequency(&data) == 41700, 1); // 417 Hz
+
+            transfer::public_transfer(data, USER1);
+        };
+        ts::end(scenario);
+    }
+
+    #[test]
+    fun test_affirmation_data_amaru() {
+        let mut scenario = ts::begin(USER1);
+        {
+            let guardian_id = object::id_from_address(@0x333);
+            let data = affirmations::create_affirmation_data_for_testing(
+                guardian_id,
+                LINEAGE_AMARU,
+                ts::ctx(&mut scenario)
+            );
+
+            // AMARU defaults to Maya tradition
+            assert!(affirmations::data_tradition(&data) == 1, 0); // TRADITION_MAYA
+            assert!(affirmations::data_frequency(&data) == 52800, 1); // 528 Hz
+
+            transfer::public_transfer(data, USER1);
+        };
+        ts::end(scenario);
+    }
+
+    // ===== Change Affirmation Tests =====
+
+    #[test]
+    fun test_change_affirmation() {
+        let mut scenario = ts::begin(USER1);
+        {
+            let guardian_id = object::id_from_address(@0x123);
+            let mut data = affirmations::create_affirmation_data_for_testing(
+                guardian_id,
+                LINEAGE_ALTUS,
+                ts::ctx(&mut scenario)
+            );
+
+            let new_aff = string::utf8(b"New wisdom from the mountains");
+            affirmations::change_affirmation(
+                &mut data,
+                new_aff,
+                1, // TRADITION_MAYA
+                8, // current_epoch (after cooldown of 7)
+            );
+
+            assert!(*affirmations::data_current_affirmation(&data) == string::utf8(b"New wisdom from the mountains"), 0);
+            assert!(affirmations::data_tradition(&data) == 1, 1);
+            assert!(affirmations::data_total_affirmations(&data) == 2, 2);
+            assert!(affirmations::data_frequency(&data) == 52800, 3); // Maya frequency
+
+            transfer::public_transfer(data, USER1);
+        };
+        ts::end(scenario);
+    }
+
+    #[test]
+    #[expected_failure(abort_code = affirmations::ECooldownActive)]
+    fun test_change_affirmation_cooldown() {
+        let mut scenario = ts::begin(USER1);
+        {
+            let guardian_id = object::id_from_address(@0x123);
+            let mut data = affirmations::create_affirmation_data_for_testing(
+                guardian_id,
+                LINEAGE_ALTUS,
+                ts::ctx(&mut scenario)
+            );
+
+            // Try to change before cooldown (epoch 5 < last_change + 7)
+            affirmations::change_affirmation(
+                &mut data,
+                string::utf8(b"Too soon"),
+                0,
+                5, // Not enough time passed
+            );
+
+            transfer::public_transfer(data, USER1);
+        };
+        ts::end(scenario);
+    }
+
+    #[test]
+    #[expected_failure(abort_code = affirmations::EAffirmationEmpty)]
+    fun test_change_affirmation_empty() {
+        let mut scenario = ts::begin(USER1);
+        {
+            let guardian_id = object::id_from_address(@0x123);
+            let mut data = affirmations::create_affirmation_data_for_testing(
+                guardian_id,
+                LINEAGE_ALTUS,
+                ts::ctx(&mut scenario)
+            );
+
+            affirmations::change_affirmation(
+                &mut data,
+                string::utf8(b""), // Empty affirmation
+                0,
+                100,
+            );
+
+            transfer::public_transfer(data, USER1);
+        };
+        ts::end(scenario);
+    }
+
+    #[test]
+    #[expected_failure(abort_code = affirmations::EInvalidTradition)]
+    fun test_change_affirmation_invalid_tradition() {
+        let mut scenario = ts::begin(USER1);
+        {
+            let guardian_id = object::id_from_address(@0x123);
+            let mut data = affirmations::create_affirmation_data_for_testing(
+                guardian_id,
+                LINEAGE_ALTUS,
+                ts::ctx(&mut scenario)
+            );
+
+            affirmations::change_affirmation(
+                &mut data,
+                string::utf8(b"Valid affirmation"),
+                99, // Invalid tradition
+                100,
+            );
+
+            transfer::public_transfer(data, USER1);
+        };
+        ts::end(scenario);
+    }
+
+    // ===== Codex Entry Tests =====
+
+    #[test]
+    fun test_create_codex_entry() {
+        let mut scenario = ts::begin(USER1);
+        {
+            let guardian_id = object::id_from_address(@0x123);
+            let affirmation = string::utf8(b"Wisdom entry");
+
+            let entry = affirmations::create_codex_entry(
+                guardian_id,
+                affirmation,
+                0, // tradition
+                0, // lineage
+                5, // level
+                1, // contribution_type (mutation)
+                ts::ctx(&mut scenario)
+            );
+
+            assert!(affirmations::entry_guardian_id(&entry) == guardian_id, 0);
+            assert!(*affirmations::entry_affirmation(&entry) == string::utf8(b"Wisdom entry"), 1);
+            assert!(affirmations::entry_tradition(&entry) == 0, 2);
+            assert!(affirmations::entry_lineage(&entry) == 0, 3);
+            assert!(affirmations::entry_level(&entry) == 5, 4);
+            assert!(affirmations::entry_contribution_type(&entry) == 1, 5);
+
+            transfer::public_transfer(entry, USER1);
+        };
+        ts::end(scenario);
+    }
+
+    // ===== Data View Functions Tests =====
+
+    #[test]
+    fun test_affirmation_data_view_functions() {
+        let mut scenario = ts::begin(USER1);
+        {
+            let guardian_id = object::id_from_address(@0x123);
+            let data = affirmations::create_affirmation_data_for_testing(
+                guardian_id,
+                LINEAGE_ALTUS,
+                ts::ctx(&mut scenario)
+            );
+
+            // Test all view functions
+            let _id = affirmations::data_guardian_id(&data);
+            let _aff = affirmations::data_current_affirmation(&data);
+            let _trad = affirmations::data_tradition(&data);
+            let _freq = affirmations::data_frequency(&data);
+            let _total = affirmations::data_total_affirmations(&data);
+            let _contrib = affirmations::data_codex_contributions(&data);
+
+            assert!(affirmations::data_codex_contributions(&data) == 0, 0);
+
+            transfer::public_transfer(data, USER1);
+        };
+        ts::end(scenario);
+    }
+
+    // ===== Codex Out of Bounds Tests =====
+
+    #[test]
+    fun test_codex_entries_invalid_lineage() {
+        let mut scenario = ts::begin(USER1);
+        {
+            let codex = affirmations::create_codex_kawsay_for_testing(ts::ctx(&mut scenario));
+
+            // Invalid lineage returns 0
+            assert!(affirmations::codex_entries_for_lineage(&codex, 99) == 0, 0);
+
+            transfer::public_share_object(codex);
+        };
+        ts::end(scenario);
+    }
+
+    // ===== Fusion Edge Cases =====
+
+    #[test]
+    fun test_fuse_affirmations_both_empty() {
+        let aff1 = string::utf8(b"");
+        let aff2 = string::utf8(b"");
+
+        let fused = affirmations::fuse_affirmations(&aff1, &aff2, 12345);
+        assert!(fused == string::utf8(b""), 0);
+    }
+
+    // ===== Contribution Reward Edge Case =====
+
+    #[test]
+    fun test_contribution_reward_unknown_type() {
+        // Unknown types return reflection reward (5 KAWSAY)
+        assert!(affirmations::get_contribution_reward(99) == 5_000_000_000, 0);
+    }
 }

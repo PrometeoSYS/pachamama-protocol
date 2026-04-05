@@ -1,7 +1,7 @@
 /// Time Travel Module - Crononauts and Historical Events
 /// Guardians can travel through time to witness historical events
 /// Master Crononauts talent unlocks advanced abilities
-#[allow(unused_const, unused_field, lint(public_entry))]
+#[allow(unused_const, unused_field)]
 module pachamama::time_travel {
     use sui::event;
     use sui::clock::{Self, Clock};

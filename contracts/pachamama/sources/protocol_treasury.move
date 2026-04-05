@@ -253,4 +253,9 @@ module pachamama::protocol_treasury {
     public fun create_treasury_for_testing(ctx: &mut TxContext): (ProtocolTreasury, TreasuryAdminCap) {
         create_treasury(ctx)
     }
+
+    #[test_only]
+    public fun share_treasury_for_testing(treasury: ProtocolTreasury) {
+        transfer::share_object(treasury);
+    }
 }

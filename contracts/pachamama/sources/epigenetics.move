@@ -1,6 +1,6 @@
 /// Epigenetics System - Gene activation/deactivation and Talent discovery
 /// "Los genes pueden activarse o desactivarse segun experiencias"
-#[allow(unused_const, unused_field, lint(public_entry))]
+#[allow(unused_const, unused_field)]
 module pachamama::epigenetics {
     use sui::event;
     use sui::clock::{Self, Clock};

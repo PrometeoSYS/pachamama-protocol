@@ -1,7 +1,7 @@
 /// Codex Kawsay - The Living Book
 /// Stores hashes of contributions and metadata on-chain
 /// Content and AI processing handled off-chain by El Tejedor
-#[allow(unused_const, unused_field, lint(public_entry))]
+#[allow(unused_const, unused_field)]
 module pachamama::codex {
     use sui::event;
     use sui::clock::{Self, Clock};

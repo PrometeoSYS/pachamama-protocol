@@ -1,6 +1,6 @@
 /// Affirmations - Wisdom system for Pachamama Protocol
 /// Guardians carry affirmations from world traditions that evolve and contribute to the Codex Kawsay
-#[allow(unused_const, unused_field, unused_variable, lint(public_entry))]
+#[allow(unused_const, unused_field, unused_variable)]
 module pachamama::affirmations {
     use std::string::{Self, String};
     use sui::event;

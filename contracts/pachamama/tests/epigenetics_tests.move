@@ -563,4 +563,140 @@ module pachamama::epigenetics_tests {
         assert!(epigenetics::get_talent_bonus(0) == 2500, 0); // Blessed Fertility
         assert!(epigenetics::get_talent_bonus(2) == 2000, 1); // Abundance
     }
+
+    // ===== Additional Gene Bonus Tests =====
+
+    #[test]
+    fun test_all_gene_bonuses() {
+        // Test all gene bonuses (based on actual implementation)
+        assert!(epigenetics::get_gene_bonus(0) == 1500, 0); // Resilience
+        assert!(epigenetics::get_gene_bonus(1) == 500, 1);  // Illumination (default)
+        assert!(epigenetics::get_gene_bonus(2) == 1000, 2); // Wisdom
+        assert!(epigenetics::get_gene_bonus(3) == 2000, 3); // Shadow
+        assert!(epigenetics::get_gene_bonus(4) == 500, 4);  // Ancestral Memory (default)
+        assert!(epigenetics::get_gene_bonus(5) == 500, 5);  // Speed (default)
+        assert!(epigenetics::get_gene_bonus(255) == 500, 6); // Unknown (default)
+    }
+
+    #[test]
+    fun test_all_talent_bonuses() {
+        // Test all talent bonuses (based on actual implementation)
+        assert!(epigenetics::get_talent_bonus(0) == 2500, 0); // Blessed Fertility
+        assert!(epigenetics::get_talent_bonus(1) == 1000, 1); // Immortal (default)
+        assert!(epigenetics::get_talent_bonus(2) == 2000, 2); // Abundance
+        assert!(epigenetics::get_talent_bonus(3) == 1000, 3); // Master Chrononaut (default)
+        assert!(epigenetics::get_talent_bonus(4) == 1000, 4); // Healer (default)
+        assert!(epigenetics::get_talent_bonus(5) == 1000, 5); // Patriarch (default)
+        assert!(epigenetics::get_talent_bonus(255) == 1000, 6); // Unknown (default)
+    }
+
+    // ===== Gene Status Tests =====
+
+    #[test]
+    fun test_gene_status_functions() {
+        let mut scenario = ts::begin(ADMIN);
+        {
+            let guardian_id = object::id_from_address(@0x100);
+            let record = epigenetics::create_epigenetic_record(
+                guardian_id,
+                ts::ctx(&mut scenario),
+            );
+
+            // Initially no genes are active, deactivated, or revealed
+            assert!(!epigenetics::is_gene_active(&record, 0), 0);
+            assert!(!epigenetics::is_gene_deactivated(&record, 0), 1);
+            assert!(!epigenetics::is_gene_revealed(&record, 0), 2);
+
+            transfer::public_transfer(record, ADMIN);
+        };
+        ts::end(scenario);
+    }
+
+    // ===== Talent Status Tests =====
+
+    #[test]
+    fun test_has_talent() {
+        let mut scenario = ts::begin(ADMIN);
+        {
+            let guardian_id = object::id_from_address(@0x100);
+            let talent = epigenetics::create_talent_record(
+                guardian_id,
+                ts::ctx(&mut scenario),
+            );
+
+            // Initially no talents
+            assert!(!epigenetics::has_talent(&talent, 0), 0);
+            assert!(!epigenetics::has_talent(&talent, 1), 1);
+            assert!(!epigenetics::has_talent(&talent, 2), 2);
+
+            transfer::public_transfer(talent, ADMIN);
+        };
+        ts::end(scenario);
+    }
+
+    // ===== Info Functions Tests =====
+
+    #[test]
+    fun test_get_talent_info() {
+        let mut scenario = ts::begin(ADMIN);
+        {
+            let guardian_id = object::id_from_address(@0x100);
+            let talent = epigenetics::create_talent_record(
+                guardian_id,
+                ts::ctx(&mut scenario),
+            );
+
+            let (id, talents, breeds, survives, kawsay, travels, heals) =
+                epigenetics::get_talent_info(&talent);
+
+            assert!(id == guardian_id, 0);
+            assert!(talents == 0, 1);
+            assert!(breeds == 0, 2);
+            assert!(survives == 0, 3);
+            assert!(kawsay == 0, 4);
+            assert!(travels == 0, 5);
+            assert!(heals == 0, 6);
+
+            transfer::public_transfer(talent, ADMIN);
+        };
+        ts::end(scenario);
+    }
+
+    #[test]
+    fun test_get_state_stats() {
+        let mut scenario = ts::begin(ADMIN);
+        {
+            epigenetics::init_for_testing(ts::ctx(&mut scenario));
+        };
+        ts::next_tx(&mut scenario, ADMIN);
+        {
+            let state = ts::take_shared<EpigeneticsState>(&scenario);
+            let (total_activations, total_deactivations, total_revelations, total_resets) =
+                epigenetics::get_state_stats(&state);
+
+            assert!(total_activations == 0, 0);
+            assert!(total_deactivations == 0, 1);
+            assert!(total_revelations == 0, 2);
+            assert!(total_resets == 0, 3);
+
+            ts::return_shared(state);
+        };
+        ts::end(scenario);
+    }
+
+    // ===== Unknown Gene Name Tests =====
+
+    #[test]
+    fun test_unknown_gene_name() {
+        // Unknown genes return "Hidden Gene"
+        let name = epigenetics::get_gene_name(255);
+        assert!(name == b"Hidden Gene", 0);
+    }
+
+    #[test]
+    fun test_unknown_talent_name() {
+        // Unknown talents default to "Patriarch" (else case)
+        let name = epigenetics::get_talent_name(255);
+        assert!(name == b"Patriarch", 0);
+    }
 }

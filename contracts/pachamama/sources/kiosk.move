@@ -11,7 +11,7 @@
 ///
 /// Based on SUI Kiosk standard:
 /// https://docs.sui.io/standards/kiosk
-#[allow(unused_const, unused_field)]
+#[allow(unused_const, unused_field, lint(public_entry), lint(share_owned))]
 module pachamama::kiosk {
     use sui::kiosk::{Self, Kiosk, KioskOwnerCap};
     use sui::transfer_policy::{Self, TransferPolicy, TransferPolicyCap, TransferRequest};
@@ -571,7 +571,6 @@ module pachamama::kiosk {
 
     /// Entry function to create and share the RoyaltyTreasury
     /// Call this once after package deployment
-    #[allow(lint(public_entry))]
     public entry fun setup_royalty_treasury(ctx: &mut TxContext) {
         let treasury = create_treasury(ctx);
         transfer::share_object(treasury);
@@ -579,7 +578,6 @@ module pachamama::kiosk {
 
     /// Entry function to create transfer policy with all rules
     /// Call this once after package deployment with the Publisher object
-    #[allow(lint(share_owned), lint(public_entry))]
     public entry fun setup_transfer_policy(
         publisher: &Publisher,
         ctx: &mut TxContext
@@ -599,7 +597,6 @@ module pachamama::kiosk {
 
     /// Entry function for complete marketplace setup
     /// Creates both RoyaltyTreasury and TransferPolicy
-    #[allow(lint(share_owned), lint(public_entry))]
     public entry fun setup_marketplace(
         publisher: &Publisher,
         ctx: &mut TxContext
@@ -617,5 +614,37 @@ module pachamama::kiosk {
         transfer::public_share_object(policy);
         transfer::public_transfer(cap, tx_context::sender(ctx));
         transfer::public_transfer(admin_cap, tx_context::sender(ctx));
+    }
+
+    // ============================================================================
+    // Test Functions
+    // ============================================================================
+
+    #[test_only]
+    public fun create_treasury_for_testing(ctx: &mut TxContext): RoyaltyTreasury {
+        create_treasury(ctx)
+    }
+
+    #[test_only]
+    public fun share_treasury_for_testing(treasury: RoyaltyTreasury) {
+        transfer::share_object(treasury);
+    }
+
+    #[test_only]
+    public fun create_pending_distribution_for_testing(
+        guardian_id: ID,
+        sale_price: u64,
+        royalty_amount: u64,
+        shares: vector<RoyaltyShare>,
+        ctx: &mut TxContext
+    ): PendingDistribution {
+        PendingDistribution {
+            id: object::new(ctx),
+            guardian_id,
+            sale_price,
+            royalty_amount,
+            shares,
+            is_distributed: false,
+        }
     }
 }

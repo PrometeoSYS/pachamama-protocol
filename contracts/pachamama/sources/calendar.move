@@ -1,6 +1,6 @@
 /// Calendar - Maya/Andean astronomical calendar for Pachamama Protocol
 /// 13 Moon system, lunar phases, seasons, and long cycles
-#[allow(unused_const, unused_field, lint(public_entry))]
+#[allow(unused_const, unused_field)]
 module pachamama::calendar {
     use std::string::{Self, String};
 
