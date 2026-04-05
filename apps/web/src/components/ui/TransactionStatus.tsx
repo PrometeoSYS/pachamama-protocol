@@ -14,7 +14,7 @@
  * - error: Transaction failed
  */
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { cn, getExplorerUrl } from '@/lib/utils'
 
 export type TransactionState = 'idle' | 'signing' | 'pending' | 'success' | 'error'
@@ -117,10 +117,33 @@ export function TransactionStatus({
   // Generate explorer URL dynamically based on network config
   const txExplorerUrl = digest ? getExplorerUrl('tx', digest) : ''
   const [isVisible, setIsVisible] = useState(false)
+  const onCloseRef = useRef(onClose)
+  const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Keep onClose ref updated
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (closeTimeoutRef.current) {
+        clearTimeout(closeTimeoutRef.current)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     setIsVisible(state !== 'idle')
   }, [state])
+
+  const handleClose = useCallback(() => {
+    setIsVisible(false)
+    closeTimeoutRef.current = setTimeout(() => {
+      onCloseRef.current?.()
+    }, 300)
+  }, [])
 
   if (state === 'idle' || !isVisible) return null
 
@@ -179,10 +202,7 @@ export function TransactionStatus({
           {/* Close Button */}
           {(state === 'success' || state === 'error') && onClose && (
             <button
-              onClick={() => {
-                setIsVisible(false)
-                setTimeout(onClose, 300)
-              }}
+              onClick={handleClose}
               className="flex-shrink-0 p-1 text-gray-500 hover:text-gray-300 transition-colors"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

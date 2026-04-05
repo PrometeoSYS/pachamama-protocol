@@ -106,9 +106,13 @@ export function Tooltip({
 
   useEffect(() => {
     if (isVisible) {
-      calculatePosition()
+      // Use requestAnimationFrame to ensure DOM is ready
+      const rafId = requestAnimationFrame(() => {
+        calculatePosition()
+      })
+      return () => cancelAnimationFrame(rafId)
     }
-  }, [isVisible])
+  }, [isVisible, side, align])
 
   useEffect(() => {
     return () => {

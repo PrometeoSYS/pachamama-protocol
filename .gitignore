@@ -75,3 +75,8 @@ tsconfig.tsbuildinfo
 # Output files
 output/
 .vercel
+
+# Test artifacts
+apps/web/playwright-report/
+contracts/pachamama/.coverage_map.mvcov
+contracts/pachamama/traces/

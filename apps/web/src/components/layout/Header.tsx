@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import dynamic from 'next/dynamic'
@@ -31,7 +31,12 @@ function NavDropdown({ label, isOpen, onToggle, onClose }: NavDropdownProps) {
   // Close on click outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      const target = event.target
+      if (
+        dropdownRef.current &&
+        target instanceof Node &&
+        !dropdownRef.current.contains(target)
+      ) {
         onClose()
       }
     }
@@ -116,6 +121,12 @@ export function Header() {
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const pathname = usePathname()
 
+  // Memoized handlers to prevent re-renders
+  const handleToggleDropdown = useCallback(() => setDropdownOpen(prev => !prev), [])
+  const handleCloseDropdown = useCallback(() => setDropdownOpen(false), [])
+  const handleToggleMobileMenu = useCallback(() => setMobileMenuOpen(prev => !prev), [])
+  const handleCloseMobileMenu = useCallback(() => setMobileMenuOpen(false), [])
+
   // Close dropdown when route changes
   useEffect(() => {
     setDropdownOpen(false)
@@ -158,8 +169,8 @@ export function Header() {
           <NavDropdown
             label="More"
             isOpen={dropdownOpen}
-            onToggle={() => setDropdownOpen(!dropdownOpen)}
-            onClose={() => setDropdownOpen(false)}
+            onToggle={handleToggleDropdown}
+            onClose={handleCloseDropdown}
           />
         </nav>
 
@@ -169,7 +180,7 @@ export function Header() {
 
           {/* Mobile menu button */}
           <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            onClick={handleToggleMobileMenu}
             className="lg:hidden p-3 text-[var(--ui-bone)] bg-[var(--ui-stone)] border-4 border-[var(--ui-slate)] shadow-[4px_4px_0_0_var(--ui-void)] hover:border-[var(--esmeralda-sacred)] active:translate-x-1 active:translate-y-1 active:shadow-none transition-none"
             aria-label="Toggle menu"
           >
@@ -201,7 +212,7 @@ export function Header() {
               <Link
                 key={link.href}
                 href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={handleCloseMobileMenu}
                 className={`
                   flex items-center gap-3
                   py-3 px-4

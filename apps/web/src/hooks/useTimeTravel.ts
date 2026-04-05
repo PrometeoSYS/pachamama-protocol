@@ -121,6 +121,7 @@ export function useTimeTravel(options: { onSuccess?: (targetEra: TimeEra) => voi
       }
 
       const currentOpId = ++operationIdRef.current
+      setError(null)
       setState('confirming')
 
       try {
@@ -176,6 +177,7 @@ export function useTimeTravel(options: { onSuccess?: (targetEra: TimeEra) => voi
       }
 
       const currentOpId = ++operationIdRef.current
+      setError(null)
       setState('signing')
 
       try {
@@ -226,6 +228,7 @@ export function useTimeTravel(options: { onSuccess?: (targetEra: TimeEra) => voi
       }
 
       const currentOpId = ++operationIdRef.current
+      setError(null)
       setState('signing')
 
       try {

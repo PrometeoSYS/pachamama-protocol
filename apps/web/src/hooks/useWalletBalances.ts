@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCurrentAccount } from '@mysten/dapp-kit-react'
 import { useCallback, useMemo } from 'react'
-import { getCoinBalance } from '@/lib/sui-client'
+import { getAllBalances, getCoinBalance } from '@/lib/sui-client'
 import { CONTRACTS } from '@/config/contracts'
 
 // ============================================================================
@@ -101,55 +101,45 @@ export interface WalletBalances {
 /**
  * Hook to get all wallet balances (SUI + KAWSAY)
  * Centralized, efficient, with auto-refresh
+ * Uses single RPC call (getAllBalances) instead of multiple calls
  */
 export function useWalletBalances(): WalletBalances {
   const account = useCurrentAccount()
   const queryClient = useQueryClient()
   const address = account?.address
 
-  // SUI Balance Query
+  // Batched balance query - single RPC call for all coin types
   const {
-    data: suiData,
-    isLoading: suiLoading
+    data: balances,
+    isLoading
   } = useQuery({
-    queryKey: ['balance', 'sui', address],
+    queryKey: ['balances', address],
     queryFn: async () => {
       if (!address) return null
-      const result = await getCoinBalance(address, SUI_COIN_TYPE)
-      return {
-        raw: BigInt(result.totalBalance),
-        formatted: formatSui(result.totalBalance),
-        coinType: SUI_COIN_TYPE,
-      }
-    },
-    enabled: !!address,
-    staleTime: STALE_TIME,
-    refetchInterval: REFRESH_INTERVAL,
-  })
 
-  // KAWSAY Balance Query
-  const {
-    data: kawsayData,
-    isLoading: kawsayLoading
-  } = useQuery({
-    queryKey: ['balance', 'kawsay', address],
-    queryFn: async () => {
-      if (!address) return null
-      try {
-        const result = await getCoinBalance(address, KAWSAY_COIN_TYPE)
-        return {
-          raw: BigInt(result.totalBalance),
-          formatted: formatKawsayCompact(result.totalBalance),
-          coinType: KAWSAY_COIN_TYPE,
-        }
-      } catch {
-        // KAWSAY might not exist yet for this user
-        return {
-          raw: BigInt(0),
-          formatted: '0',
-          coinType: KAWSAY_COIN_TYPE,
-        }
+      const allBalances = await getAllBalances(address)
+
+      // Find SUI balance
+      const suiBalance = allBalances.find(b => b.coinType === SUI_COIN_TYPE)
+      const sui: TokenBalance | null = suiBalance ? {
+        raw: BigInt(suiBalance.totalBalance),
+        formatted: formatSui(suiBalance.totalBalance),
+        coinType: SUI_COIN_TYPE,
+      } : null
+
+      // Find KAWSAY balance
+      const kawsayBalance = allBalances.find(b => b.coinType === KAWSAY_COIN_TYPE)
+      const kawsay: TokenBalance = kawsayBalance ? {
+        raw: BigInt(kawsayBalance.totalBalance),
+        formatted: formatKawsayCompact(kawsayBalance.totalBalance),
+        coinType: KAWSAY_COIN_TYPE,
+      } : {
+        raw: BigInt(0),
+        formatted: '0',
+        coinType: KAWSAY_COIN_TYPE,
       }
+
+      return { sui, kawsay }
     },
     enabled: !!address,
     staleTime: STALE_TIME,
@@ -159,18 +149,17 @@ export function useWalletBalances(): WalletBalances {
   // Refetch function
   const refetch = useCallback(() => {
     if (address) {
-      queryClient.invalidateQueries({ queryKey: ['balance', 'sui', address] })
-      queryClient.invalidateQueries({ queryKey: ['balance', 'kawsay', address] })
+      queryClient.invalidateQueries({ queryKey: ['balances', address] })
     }
   }, [queryClient, address])
 
   return useMemo(() => ({
-    sui: suiData ?? null,
-    kawsay: kawsayData ?? null,
-    isLoading: suiLoading || kawsayLoading,
+    sui: balances?.sui ?? null,
+    kawsay: balances?.kawsay ?? null,
+    isLoading,
     isConnected: !!account,
     refetch,
-  }), [suiData, kawsayData, suiLoading, kawsayLoading, account, refetch])
+  }), [balances, isLoading, account, refetch])
 }
 
 // ============================================================================

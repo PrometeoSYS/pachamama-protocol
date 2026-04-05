@@ -12,7 +12,7 @@
 
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useWallets } from '@mysten/dapp-kit-react'
 
 // Supported SUI mobile wallets with their deep link schemes
@@ -133,6 +133,7 @@ function detectTouchDevice(): boolean {
  */
 export function useMobileWallet(): MobileWalletState {
   const wallets = useWallets()
+  const deepLinkTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const [state, setState] = useState<{
     isMobile: boolean
@@ -150,7 +151,7 @@ export function useMobileWallet(): MobileWalletState {
     detectedWalletBrowser: null,
   })
 
-  // Detect device on mount
+  // Detect device on mount and cleanup timeout on unmount
   useEffect(() => {
     const { isMobile, isIOS, isAndroid } = detectMobile()
     const { isInWalletBrowser, walletName } = detectWalletBrowser()
@@ -164,6 +165,12 @@ export function useMobileWallet(): MobileWalletState {
       isInWalletBrowser,
       detectedWalletBrowser: walletName,
     })
+
+    return () => {
+      if (deepLinkTimeoutRef.current) {
+        clearTimeout(deepLinkTimeoutRef.current)
+      }
+    }
   }, [])
 
   // Get current dApp URL for deep linking
@@ -178,14 +185,19 @@ export function useMobileWallet(): MobileWalletState {
       const wallet = SUI_MOBILE_WALLETS[walletId]
       if (!wallet) return
 
+      // Clear any previous timeout
+      if (deepLinkTimeoutRef.current) {
+        clearTimeout(deepLinkTimeoutRef.current)
+      }
+
       const dappUrl = encodeURIComponent(getCurrentDappUrl())
       const deepLink = `${wallet.scheme}browser?url=${dappUrl}`
 
       // Try to open deep link
       window.location.href = deepLink
 
-      // Fallback to app store after timeout (if deep link fails)
-      setTimeout(() => {
+      // Fallback check after timeout (if deep link fails)
+      deepLinkTimeoutRef.current = setTimeout(() => {
         if (document.visibilityState === 'visible') {
           // Deep link didn't work, user is still here
           // Could show a modal asking if they want to download the app

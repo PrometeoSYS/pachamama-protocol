@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Header, Container } from '@/components/layout'
 import { GuardianCard, GuardianCardSkeleton } from '@/components/nft'
 import { useAllGuardians } from '@/hooks/useGuardians'
@@ -13,8 +13,9 @@ export default function CollectionPage() {
   const { data: guardians, isLoading } = useAllGuardians(100)
   const { data: collection } = useCollection()
 
-  const filteredGuardians = guardians?.filter(
-    (g) => filter === 'ALL' || g.lineage === filter
+  const filteredGuardians = useMemo(
+    () => guardians?.filter((g) => filter === 'ALL' || g.lineage === filter),
+    [guardians, filter]
   )
 
   const minted = collection?.currentSupply ?? 0

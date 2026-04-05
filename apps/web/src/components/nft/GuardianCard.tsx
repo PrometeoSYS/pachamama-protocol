@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import type { Guardian } from '@/types/guardian'
@@ -12,7 +13,7 @@ interface GuardianCardProps {
   useDynamicImage?: boolean
 }
 
-export function GuardianCard({ guardian, useDynamicImage = true }: GuardianCardProps) {
+export const GuardianCard = memo(function GuardianCard({ guardian, useDynamicImage = true }: GuardianCardProps) {
   const lineage = getLineageByName(guardian.lineage)
   const color = lineage?.color ?? '#ffffff'
 
@@ -96,7 +97,7 @@ export function GuardianCard({ guardian, useDynamicImage = true }: GuardianCardP
       </div>
     </Link>
   )
-}
+})
 
 export function GuardianCardSkeleton() {
   return (

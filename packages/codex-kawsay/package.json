@@ -10,7 +10,6 @@
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -13,7 +13,7 @@
 
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { SUI_MOBILE_WALLETS, type MobileWalletId } from '@/hooks/useMobileWallet'
 
@@ -27,6 +27,16 @@ export function QRCodeModal({ isOpen, onClose, url }: QRCodeModalProps) {
   const [currentUrl, setCurrentUrl] = useState('')
   const [selectedWallet, setSelectedWallet] = useState<MobileWalletId>('slush')
   const [copied, setCopied] = useState(false)
+  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current) {
+        clearTimeout(copyTimeoutRef.current)
+      }
+    }
+  }, [])
 
   // Get current URL on client
   useEffect(() => {
@@ -44,20 +54,35 @@ export function QRCodeModal({ isOpen, onClose, url }: QRCodeModalProps) {
 
   // Copy URL to clipboard
   const copyUrl = async () => {
+    // Clear any existing timeout
+    if (copyTimeoutRef.current) {
+      clearTimeout(copyTimeoutRef.current)
+    }
+
+    let success = false
+
     try {
       await navigator.clipboard.writeText(currentUrl)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      success = true
     } catch {
       // Fallback for older browsers
-      const textArea = document.createElement('textarea')
-      textArea.value = currentUrl
-      document.body.appendChild(textArea)
-      textArea.select()
-      document.execCommand('copy')
-      document.body.removeChild(textArea)
+      try {
+        const textArea = document.createElement('textarea')
+        textArea.value = currentUrl
+        textArea.style.position = 'fixed'
+        textArea.style.opacity = '0'
+        document.body.appendChild(textArea)
+        textArea.select()
+        success = document.execCommand('copy')
+        document.body.removeChild(textArea)
+      } catch {
+        success = false
+      }
+    }
+
+    if (success) {
       setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      copyTimeoutRef.current = setTimeout(() => setCopied(false), 2000)
     }
   }
 

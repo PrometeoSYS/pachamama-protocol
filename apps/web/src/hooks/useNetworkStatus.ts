@@ -98,18 +98,21 @@ export function useNetworkStatus(): NetworkStatus & { checkHealth: () => Promise
     const intervalId = setInterval(checkHealth, HEALTH_CHECK_INTERVAL)
 
     // Connection info (if available)
+    let connectionChangeHandler: (() => void) | null = null
+    let connection: NetworkInformation | null = null
+
     if ('connection' in navigator) {
-      const connection = (navigator as Navigator & { connection?: NetworkInformation }).connection
+      connection = (navigator as Navigator & { connection?: NetworkInformation }).connection || null
       if (connection) {
-        const updateConnectionInfo = () => {
+        connectionChangeHandler = () => {
           setStatus(prev => ({
             ...prev,
-            connectionType: connection.effectiveType || null,
-            isSlowConnection: connection.effectiveType === '2g' || connection.effectiveType === 'slow-2g',
+            connectionType: connection!.effectiveType || null,
+            isSlowConnection: connection!.effectiveType === '2g' || connection!.effectiveType === 'slow-2g',
           }))
         }
-        updateConnectionInfo()
-        connection.addEventListener('change', updateConnectionInfo)
+        connectionChangeHandler()
+        connection.addEventListener('change', connectionChangeHandler)
       }
     }
 
@@ -117,6 +120,9 @@ export function useNetworkStatus(): NetworkStatus & { checkHealth: () => Promise
       window.removeEventListener('online', handleOnline)
       window.removeEventListener('offline', handleOffline)
       clearInterval(intervalId)
+      if (connection && connectionChangeHandler) {
+        connection.removeEventListener('change', connectionChangeHandler)
+      }
     }
   }, [checkHealth])
 

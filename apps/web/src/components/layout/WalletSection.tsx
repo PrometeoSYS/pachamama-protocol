@@ -30,7 +30,12 @@ export function WalletSection() {
   // Close on click outside (works for both mouse and touch)
   useEffect(() => {
     function handleClickOutside(event: MouseEvent | TouchEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      const target = event.target
+      if (
+        dropdownRef.current &&
+        target instanceof Node &&
+        !dropdownRef.current.contains(target)
+      ) {
         setDropdownOpen(false)
       }
     }

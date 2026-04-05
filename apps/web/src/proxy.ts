@@ -29,23 +29,27 @@ function checkRateLimit(key: string): boolean {
   return true
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // Security headers for all responses
   const response = NextResponse.next()
 
   // Content Security Policy
+  // Note: 'unsafe-inline' required for Next.js inline scripts
+  // Removed 'unsafe-eval' as it's not needed and poses security risk
   response.headers.set(
     'Content-Security-Policy',
     [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' data: blob: https://aggregator.walrus.site https://*.sui.io",
       "connect-src 'self' https://*.sui.io wss://*.sui.io https://aggregator.walrus.site",
       "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
     ].join('; ')
   )
 

@@ -56,7 +56,7 @@ export function Providers({ children }: { children: ReactNode }) {
         defaultOptions: {
           queries: {
             staleTime: 60 * 1000, // 1 minute
-            refetchOnWindowFocus: true, // Refetch stale data when user returns to tab
+            refetchOnWindowFocus: false, // Disabled to reduce RPC calls - data refreshes on user action
             retry: (failureCount, error) => {
               // Don't retry on network errors more than once
               if (isNetworkError(error)) {
