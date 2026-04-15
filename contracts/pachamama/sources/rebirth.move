@@ -1,6 +1,6 @@
 /// Rebirth System - Phoenix mechanics and Final Offering
 /// "La muerte no es el fin. Es transformación."
-#[allow(unused_const, unused_field, lint(self_transfer))]
+#[allow(unused_const, unused_field)]
 module pachamama::rebirth {
     use sui::event;
     use sui::clock::{Self, Clock};
@@ -152,13 +152,17 @@ module pachamama::rebirth {
 
     // ===== Init =====
 
+    /// Package initializer - called automatically on publish
     fun init(ctx: &mut TxContext) {
-        let admin_cap = RebirthAdminCap {
-            id: object::new(ctx),
-        };
-        transfer::transfer(admin_cap, ctx.sender());
+        create_and_share_state(ctx);
+    }
 
-        let state = RebirthState {
+    public fun create_admin_cap(ctx: &mut TxContext): RebirthAdminCap {
+        RebirthAdminCap { id: object::new(ctx) }
+    }
+
+    public fun create_state(ctx: &mut TxContext): RebirthState {
+        RebirthState {
             id: object::new(ctx),
             total_offerings: 0,
             total_rebirths: 0,
@@ -168,7 +172,15 @@ module pachamama::rebirth {
             enigma_count: 0,
             bodhisattva_count: 0,
             total_kawsay_returned: 0,
-        };
+        }
+    }
+
+    /// Create RebirthAdminCap (transferred to sender) and RebirthState (shared)
+    /// Called from initialize::init() during package deployment
+    public fun create_and_share_state(ctx: &mut TxContext) {
+        let admin_cap = create_admin_cap(ctx);
+        transfer::transfer(admin_cap, tx_context::sender(ctx));
+        let state = create_state(ctx);
         transfer::share_object(state);
     }
 
@@ -409,9 +421,9 @@ module pachamama::rebirth {
     // ===== Helper Functions =====
 
     fun calculate_kawsay_release(level: u64): u64 {
-        // Base release + level bonus
-        // Level 1: 100, Level 2: 200, ... Level 6: 600
-        let base = 100u64;
+        // Base release + level bonus (scaled to KAWSAY 9 decimals)
+        // Level 1: 100 KAWSAY, Level 2: 200 KAWSAY, ... Level 6: 600 KAWSAY
+        let base = 100_000_000_000u64; // 100 KAWSAY in base units
         base * level
     }
 
@@ -572,7 +584,10 @@ module pachamama::rebirth {
 
     #[test_only]
     public fun init_for_testing(ctx: &mut TxContext) {
-        init(ctx);
+        let admin_cap = create_admin_cap(ctx);
+        transfer::transfer(admin_cap, ctx.sender());
+        let state = create_state(ctx);
+        transfer::share_object(state);
     }
 
     #[test_only]

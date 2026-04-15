@@ -732,4 +732,139 @@ module pachamama::kawsay_tests {
         // Invalid lineage should abort
         let _ = kawsay::get_base_rate(5);
     }
+
+    // ===== Community Pool Withdrawal Tests =====
+
+    #[test]
+    fun test_community_pool_withdraw() {
+        let mut scenario = ts::begin(ADMIN);
+        {
+            kawsay::init_for_testing(ts::ctx(&mut scenario));
+            pachamama::guardian::init_for_testing(ts::ctx(&mut scenario));
+        };
+
+        // Deposit to community pool
+        ts::next_tx(&mut scenario, ADMIN);
+        {
+            let mut treasury = ts::take_shared<KawsayTreasury>(&scenario);
+
+            let coins = kawsay::mint(
+                &mut treasury,
+                500_000_000_000, // 500 KAWSAY
+                ADMIN,
+                b"pool_deposit",
+                ts::ctx(&mut scenario)
+            );
+
+            kawsay::deposit_to_pool(&mut treasury, coins, b"death_energy");
+            assert!(kawsay::community_pool_balance(&treasury) == 500_000_000_000, 0);
+
+            ts::return_shared(treasury);
+        };
+
+        // Withdraw from community pool using AdminCap
+        ts::next_tx(&mut scenario, ADMIN);
+        {
+            let mut treasury = ts::take_shared<KawsayTreasury>(&scenario);
+            let admin_cap = ts::take_from_sender<pachamama::guardian::AdminCap>(&scenario);
+
+            let withdrawn = kawsay::withdraw_from_community_pool(
+                &admin_cap,
+                &mut treasury,
+                200_000_000_000, // 200 KAWSAY
+                ts::ctx(&mut scenario)
+            );
+
+            assert!(coin::value(&withdrawn) == 200_000_000_000, 1);
+            assert!(kawsay::community_pool_balance(&treasury) == 300_000_000_000, 2);
+
+            // Clean up
+            kawsay::burn_for_action(&mut treasury, withdrawn, 0, b"test_cleanup", ts::ctx(&mut scenario));
+            ts::return_to_sender(&scenario, admin_cap);
+            ts::return_shared(treasury);
+        };
+
+        ts::end(scenario);
+    }
+
+    // ===== MAX_SUPPLY Tests =====
+
+    #[test]
+    fun test_max_supply_constant() {
+        // MAX_SUPPLY = 1 billion KAWSAY with 9 decimals
+        assert!(kawsay::max_supply() == 1_000_000_000_000_000_000, 0);
+    }
+
+    #[test]
+    fun test_circulating_supply() {
+        let mut scenario = setup_test();
+
+        ts::next_tx(&mut scenario, ADMIN);
+        {
+            let mut treasury = ts::take_shared<KawsayTreasury>(&scenario);
+
+            // Initially 0 circulating
+            assert!(kawsay::circulating_supply(&treasury) == 0, 0);
+
+            // Mint some KAWSAY
+            let mut coins = kawsay::mint(
+                &mut treasury,
+                1000_000_000_000, // 1000 KAWSAY
+                USER1,
+                b"test_mint",
+                ts::ctx(&mut scenario)
+            );
+
+            assert!(kawsay::circulating_supply(&treasury) == 1000_000_000_000, 1);
+
+            // Burn half
+            let half = coin::split(&mut coins, 500_000_000_000, ts::ctx(&mut scenario));
+            kawsay::burn_for_action(&mut treasury, half, 0, b"test_burn", ts::ctx(&mut scenario));
+
+            assert!(kawsay::circulating_supply(&treasury) == 500_000_000_000, 2);
+
+            // Clean up
+            transfer::public_transfer(coins, USER1);
+            ts::return_shared(treasury);
+        };
+
+        ts::end(scenario);
+    }
+
+    #[test]
+    #[expected_failure(abort_code = kawsay::EMaxSupplyReached)]
+    fun test_mint_exceeds_max_supply() {
+        let mut scenario = setup_test();
+
+        // First, mint almost all KAWSAY to fill up the supply
+        ts::next_tx(&mut scenario, ADMIN);
+        {
+            let mut treasury = ts::take_shared<KawsayTreasury>(&scenario);
+
+            // Mint 999,999,999 KAWSAY (just under MAX_SUPPLY)
+            let coins = kawsay::mint(
+                &mut treasury,
+                999_999_999_000_000_000, // 999,999,999 KAWSAY
+                ADMIN,
+                b"fill_supply",
+                ts::ctx(&mut scenario)
+            );
+
+            // Now try to mint 2 more KAWSAY - should exceed MAX_SUPPLY
+            let overflow = kawsay::mint(
+                &mut treasury,
+                2_000_000_000, // 2 KAWSAY - would exceed 1 billion
+                USER1,
+                b"overflow_test",
+                ts::ctx(&mut scenario)
+            );
+
+            // Clean up (won't reach here)
+            kawsay::burn_for_action(&mut treasury, coins, 0, b"cleanup", ts::ctx(&mut scenario));
+            kawsay::burn_for_action(&mut treasury, overflow, 0, b"cleanup", ts::ctx(&mut scenario));
+            ts::return_shared(treasury);
+        };
+
+        ts::end(scenario);
+    }
 }

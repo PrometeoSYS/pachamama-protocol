@@ -56,7 +56,7 @@ module pachamama::rebirth_tests {
 
             assert!(option::is_some(&artifact), 0);
             assert!(*option::borrow(&artifact) == 0, 1); // Pluma Dorada for ALTUS
-            assert!(kawsay == 300, 2); // 100 * level 3
+            assert!(kawsay == 300_000_000_000, 2); // 100 KAWSAY * level 3
 
             let (total_offerings, _, _, _, _, _, _) = rebirth::get_state_stats(&state);
             assert!(total_offerings == 1, 3);
@@ -136,7 +136,7 @@ module pachamama::rebirth_tests {
 
             assert!(*option::borrow(&artifact) == 2, 0); // Ceniza de Fenix
             assert!(rebirth_form == rebirth::rebirth_phoenix(), 1);
-            assert!(kawsay == 500, 2); // Level 5 * 100
+            assert!(kawsay == 500_000_000_000, 2); // Level 5 * 100 KAWSAY
 
             let (_, total_rebirths, phoenix_count, _, _, _, _) = rebirth::get_state_stats(&state);
             assert!(total_rebirths == 1, 3);
@@ -452,7 +452,7 @@ module pachamama::rebirth_tests {
             );
 
             // Deaths release half KAWSAY
-            assert!(kawsay == 200, 0); // (400 / 2)
+            assert!(kawsay == 200_000_000_000, 0); // (400 KAWSAY / 2)
             assert!(*option::borrow(&artifact) == 1, 1); // Garra de Obsidiana
 
             ts::return_shared(state);

@@ -821,10 +821,10 @@ module pachamama::time_travel_tests {
 
     #[test]
     fun test_cost_constants() {
-        assert!(time_travel::cost_short_jump() == 50, 0);
-        assert!(time_travel::cost_era_jump() == 200, 1);
-        assert!(time_travel::cost_primordial_jump() == 500, 2);
-        assert!(time_travel::cost_prophecy_glimpse() == 1000, 3);
+        assert!(time_travel::cost_short_jump() == 50_000_000_000, 0);       // 50 KAWSAY
+        assert!(time_travel::cost_era_jump() == 200_000_000_000, 1);        // 200 KAWSAY
+        assert!(time_travel::cost_primordial_jump() == 500_000_000_000, 2);  // 500 KAWSAY
+        assert!(time_travel::cost_prophecy_glimpse() == 1_000_000_000_000, 3); // 1000 KAWSAY
     }
 
     #[test]

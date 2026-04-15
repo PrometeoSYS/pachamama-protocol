@@ -284,7 +284,7 @@ module pachamama::diseases_tests {
             let (_, vtype, is_beneficial, is_contagious, modifier, mod_positive, _) = diseases::get_virus_info(&virus);
             assert!(vtype == 20, 0); // VIRUS_SUPAY
             assert!(!is_beneficial, 1);
-            assert!(!is_contagious, 2); // Harmful not contagious
+            assert!(is_contagious, 2); // All viruses are contagious now (Bug 11 fix)
             assert!(modifier == 3000, 3); // 30% magnitude
             assert!(!mod_positive, 4); // Negative modifier
 
@@ -349,8 +349,7 @@ module pachamama::diseases_tests {
     }
 
     #[test]
-    #[expected_failure(abort_code = 7)] // EVirusNotContagious
-    fun test_harmful_virus_not_transmittable() {
+    fun test_harmful_virus_is_transmittable() {
         let mut scenario = ts::begin(ADMIN);
         let mut clock = clock::create_for_testing(ts::ctx(&mut scenario));
         clock::set_for_testing(&mut clock, 1000000);
@@ -367,13 +366,13 @@ module pachamama::diseases_tests {
             let mut virus = diseases::contract_virus(
                 &mut state,
                 guardian1,
-                diseases::virus_supay(), // Harmful - not contagious
+                diseases::virus_supay(), // Harmful - now contagious (Bug 11 fix)
                 option::none(),
                 &clock,
                 ts::ctx(&mut scenario),
             );
 
-            // Should fail - harmful virus not contagious
+            // Should succeed - all viruses are contagious now
             let virus2 = diseases::transmit_virus(
                 &mut state,
                 &mut virus,

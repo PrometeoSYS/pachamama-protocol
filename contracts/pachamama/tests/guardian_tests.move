@@ -9,6 +9,7 @@ module pachamama::guardian_tests {
     use pachamama::calendar::{Self, CalendarState};
     use pachamama::breeding::BreedingPair;
     use pachamama::numbers;
+    use pachamama::protocol_treasury::{Self, ProtocolTreasury, TreasuryAdminCap};
 
     // Test addresses
     const ADMIN: address = @0xAD;
@@ -1188,16 +1189,28 @@ module pachamama::guardian_tests {
     fun test_admin_emergency_withdraw() {
         let mut scenario = setup_test();
 
+        // Initialize protocol treasury for this test
+        ts::next_tx(&mut scenario, ADMIN);
+        {
+            let (treasury, treasury_admin) = protocol_treasury::create_treasury_for_testing(ts::ctx(&mut scenario));
+            protocol_treasury::share_treasury_for_testing(treasury);
+            transfer::public_transfer(treasury_admin, ts::sender(&scenario));
+        };
+
         ts::next_tx(&mut scenario, ADMIN);
         {
             let admin_cap = ts::take_from_sender<AdminCap>(&scenario);
             let mut collection = ts::take_shared<Collection>(&scenario);
+            let mut protocol_treasury = ts::take_shared<ProtocolTreasury>(&scenario);
+            let treasury_admin = ts::take_from_sender<TreasuryAdminCap>(&scenario);
 
-            // Withdraw 0 (no funds yet)
-            guardian::admin_emergency_withdraw(&admin_cap, &mut collection, 0, USER1, ts::ctx(&mut scenario));
+            // Withdraw 0 (no funds yet - just verifies the function works)
+            guardian::admin_emergency_withdraw(&admin_cap, &mut collection, &mut protocol_treasury, &treasury_admin, 0, ts::ctx(&mut scenario));
 
             ts::return_to_sender(&scenario, admin_cap);
+            ts::return_to_sender(&scenario, treasury_admin);
             ts::return_shared(collection);
+            ts::return_shared(protocol_treasury);
         };
 
         ts::end(scenario);
@@ -1236,18 +1249,6 @@ module pachamama::guardian_tests {
             ts::return_to_sender(&scenario, admin_cap);
             ts::return_shared(collection);
             ts::return_shared(r);
-        };
-
-        ts::next_tx(&mut scenario, ADMIN);
-        {
-            let admin_cap = ts::take_from_sender<AdminCap>(&scenario);
-            let g = ts::take_from_address<Guardian>(&scenario, USER1);
-
-            // This is a placeholder function but should not fail
-            guardian::admin_reset_tinkuy_cooldown(&admin_cap, &g);
-
-            ts::return_to_sender(&scenario, admin_cap);
-            ts::return_to_address(USER1, g);
         };
 
         ts::end(scenario);

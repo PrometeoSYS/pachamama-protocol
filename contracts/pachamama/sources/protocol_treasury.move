@@ -1,7 +1,7 @@
 /// Protocol Treasury - Centralized treasury for Pachamama Protocol
 /// Collects fees from KAWSAY claims (1%) and marketplace sales (1%)
 /// Funds are used for protocol development and sustainability
-#[allow(unused_const, lint(public_entry))]
+#[allow(unused_const)]
 module pachamama::protocol_treasury {
     use sui::coin::{Self, Coin};
     use sui::sui::SUI;
@@ -81,6 +81,11 @@ module pachamama::protocol_treasury {
     // ============================================================================
     // Initialization
     // ============================================================================
+
+    /// Package initializer - called automatically on publish
+    fun init(ctx: &mut TxContext) {
+        create_and_share_treasury(ctx);
+    }
 
     /// Create the protocol treasury (one-time setup)
     public fun create_treasury(ctx: &mut TxContext): (ProtocolTreasury, TreasuryAdminCap) {

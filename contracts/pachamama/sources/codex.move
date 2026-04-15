@@ -132,13 +132,17 @@ module pachamama::codex {
 
     // ===== Init =====
 
+    /// Package initializer - called automatically on publish
     fun init(ctx: &mut TxContext) {
-        let admin_cap = CodexAdminCap {
-            id: object::new(ctx),
-        };
-        transfer::transfer(admin_cap, ctx.sender());
+        create_and_share_state(ctx);
+    }
 
-        let state = CodexState {
+    public fun create_admin_cap(ctx: &mut TxContext): CodexAdminCap {
+        CodexAdminCap { id: object::new(ctx) }
+    }
+
+    public fun create_state(ctx: &mut TxContext): CodexState {
+        CodexState {
             id: object::new(ctx),
             total_contributions: 0,
             book_genesis_count: 0,
@@ -148,7 +152,15 @@ module pachamama::codex {
             total_rewards_distributed: 0,
             total_syntheses: 0,
             accepting_contributions: true,
-        };
+        }
+    }
+
+    /// Create CodexAdminCap (transferred to sender) and CodexState (shared)
+    /// Called from initialize::init() during package deployment
+    public fun create_and_share_state(ctx: &mut TxContext) {
+        let admin_cap = create_admin_cap(ctx);
+        transfer::transfer(admin_cap, tx_context::sender(ctx));
+        let state = create_state(ctx);
         transfer::share_object(state);
     }
 
@@ -522,7 +534,7 @@ module pachamama::codex {
 
     #[test_only]
     public fun init_for_testing(ctx: &mut TxContext) {
-        init(ctx);
+        create_and_share_state(ctx);
     }
 
     #[test_only]

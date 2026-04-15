@@ -171,11 +171,20 @@ module pachamama::artifacts {
 
     // ===== Init =====
 
+    /// Package initializer - called automatically on publish
     fun init(ctx: &mut TxContext) {
-        let admin_cap = ArtifactAdminCap {
-            id: object::new(ctx),
-        };
-        transfer::transfer(admin_cap, ctx.sender());
+        create_and_transfer_admin(ctx);
+    }
+
+    public fun create_admin_cap(ctx: &mut TxContext): ArtifactAdminCap {
+        ArtifactAdminCap { id: object::new(ctx) }
+    }
+
+    /// Create ArtifactAdminCap and transfer to sender
+    /// Called from initialize::init() during package deployment
+    public fun create_and_transfer_admin(ctx: &mut TxContext) {
+        let admin_cap = create_admin_cap(ctx);
+        transfer::transfer(admin_cap, tx_context::sender(ctx));
     }
 
     // ===== Artifact Creation Functions =====
@@ -655,7 +664,7 @@ module pachamama::artifacts {
 
     #[test_only]
     public fun init_for_testing(ctx: &mut TxContext) {
-        init(ctx);
+        create_and_transfer_admin(ctx);
     }
 
     #[test_only]

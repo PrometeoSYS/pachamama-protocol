@@ -33,10 +33,10 @@ module pachamama::time_travel {
     const EVENT_ANCESTOR: u8 = 6;       // Meeting ancestors
 
     // ===== Time Travel Costs (in KAWSAY) =====
-    const COST_SHORT_JUMP: u64 = 50;      // Jump within current era
-    const COST_ERA_JUMP: u64 = 200;       // Jump to different era
-    const COST_PRIMORDIAL_JUMP: u64 = 500; // Jump to primordial era
-    const COST_PROPHECY_GLIMPSE: u64 = 1000; // See the future
+    const COST_SHORT_JUMP: u64 = 50_000_000_000;       // 50 KAWSAY
+    const COST_ERA_JUMP: u64 = 200_000_000_000;        // 200 KAWSAY
+    const COST_PRIMORDIAL_JUMP: u64 = 500_000_000_000;  // 500 KAWSAY
+    const COST_PROPHECY_GLIMPSE: u64 = 1_000_000_000_000; // 1,000 KAWSAY
 
     // ===== Cooldown Constants (in milliseconds) =====
     const COOLDOWN_SHORT: u64 = 86400000;   // 24 hours
@@ -196,13 +196,17 @@ module pachamama::time_travel {
 
     // ===== Init =====
 
+    /// Package initializer - called automatically on publish
     fun init(ctx: &mut TxContext) {
-        let admin_cap = TimeTravelAdminCap {
-            id: object::new(ctx),
-        };
-        transfer::transfer(admin_cap, ctx.sender());
+        create_and_share_state(ctx);
+    }
 
-        let state = TimeTravelState {
+    public fun create_admin_cap(ctx: &mut TxContext): TimeTravelAdminCap {
+        TimeTravelAdminCap { id: object::new(ctx) }
+    }
+
+    public fun create_state(ctx: &mut TxContext): TimeTravelState {
+        TimeTravelState {
             id: object::new(ctx),
             total_jumps: 0,
             total_witnesses: 0,
@@ -210,7 +214,15 @@ module pachamama::time_travel {
             paradoxes_resolved: 0,
             time_travel_enabled: true,
             total_kawsay_spent: 0,
-        };
+        }
+    }
+
+    /// Create TimeTravelAdminCap (transferred to sender) and TimeTravelState (shared)
+    /// Called from initialize::init() during package deployment
+    public fun create_and_share_state(ctx: &mut TxContext) {
+        let admin_cap = create_admin_cap(ctx);
+        transfer::transfer(admin_cap, tx_context::sender(ctx));
+        let state = create_state(ctx);
         transfer::share_object(state);
     }
 
@@ -695,7 +707,10 @@ module pachamama::time_travel {
 
     #[test_only]
     public fun init_for_testing(ctx: &mut TxContext) {
-        init(ctx);
+        let admin_cap = create_admin_cap(ctx);
+        transfer::transfer(admin_cap, ctx.sender());
+        let state = create_state(ctx);
+        transfer::share_object(state);
     }
 
     #[test_only]

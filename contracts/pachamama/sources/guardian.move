@@ -1,6 +1,6 @@
 /// Guardian NFT - Core module for Pachamama Protocol
 /// Genesis collection of 3,333 Guardians with DNA system, lineages, and frequencies
-#[allow(unused_const, lint(public_entry), lint(public_random), untyped_literal)]
+#[allow(unused_const, untyped_literal)]
 module pachamama::guardian {
     use std::string::{Self, String};
     use sui::url::{Self, Url};
@@ -14,6 +14,7 @@ module pachamama::guardian {
     use pachamama::numbers;
     use pachamama::breeding;
     use pachamama::calendar::{Self, CalendarState};
+    use pachamama::protocol_treasury::Self;
 
     // ===== Error codes =====
     const EInvalidLineage: u64 = 0;
@@ -219,7 +220,12 @@ module pachamama::guardian {
 
     // ===== Init =====
 
+    /// Package initializer - called automatically on publish
     fun init(otw: GUARDIAN, ctx: &mut TxContext) {
+        init_guardian(otw, ctx);
+    }
+
+    public fun init_guardian(otw: GUARDIAN, ctx: &mut TxContext) {
         let sender = tx_context::sender(ctx);
 
         // Create Display keys
@@ -475,33 +481,25 @@ module pachamama::guardian {
         });
     }
 
-    /// Admin reset breeding cooldown - allow guardian to breed again
-    /// Use when breeding state is stuck or for special events
-    /// Note: Tinkuy state is tracked in BreedingStats, not Guardian
-    public entry fun admin_reset_tinkuy_cooldown(
-        _admin: &AdminCap,
-        _guardian: &Guardian,
-    ) {
-        // Breeding cooldowns are managed in breeding.move BreedingStats
-        // This function exists as a placeholder for admin UI
-        // Actual cooldown reset requires BreedingStats modification
-    }
 
-    /// Admin withdraw treasury - emergency fund recovery
-    /// Use only in critical situations (hack recovery, migration)
+    /// Emergency withdraw - withdraws SUI from the ProtocolTreasury (marketplace fees + KAWSAY claim fees).
+    /// NOTE: Mint payments go directly to collection.treasury_address and are NOT in the ProtocolTreasury.
+    /// Only marketplace fees (1%) and KAWSAY claim fees (1%) accumulate in ProtocolTreasury.
+    /// The collection.treasury_balance field tracks mint payments for informational purposes only.
     public entry fun admin_emergency_withdraw(
         _admin: &AdminCap,
-        collection: &mut Collection,
+        _collection: &mut Collection,
+        protocol_treasury: &mut protocol_treasury::ProtocolTreasury,
+        treasury_admin: &protocol_treasury::TreasuryAdminCap,
         amount: u64,
-        _recipient: address,
-        _ctx: &mut TxContext
+        ctx: &mut TxContext
     ) {
-        assert!(amount <= collection.treasury_balance, EInsufficientPayment);
-        collection.treasury_balance = collection.treasury_balance - amount;
-
-        // Note: This creates a withdrawal record but actual SUI was already
-        // transferred to treasury_address during mints. This is for tracking only.
-        // For actual fund recovery, use sui client transfer from treasury wallet.
+        // Withdraw actual SUI from the protocol treasury and transfer to admin
+        // Validation is handled inside withdraw_sui (checks ProtocolTreasury balance)
+        if (amount > 0) {
+            let withdrawn = protocol_treasury::withdraw_sui(protocol_treasury, treasury_admin, amount, ctx);
+            transfer::public_transfer(withdrawn, tx_context::sender(ctx));
+        };
     }
 
     /// Admin update treasury address - change where funds go
@@ -523,7 +521,7 @@ module pachamama::guardian {
         collection: &mut Collection,
         tracker: &mut MintTracker,
         r: &Random,
-        payment: Coin<SUI>,
+        mut payment: Coin<SUI>,
         name: String,
         ctx: &mut TxContext
     ) {
@@ -538,8 +536,15 @@ module pachamama::guardian {
         // Check supply
         assert!(collection.current_supply < collection.max_supply, EMaxSupplyReached);
 
-        // Check payment
-        assert!(coin::value(&payment) >= collection.mint_price, EInsufficientPayment);
+        // Check payment - at least mint_price required
+        let payment_amount = coin::value(&payment);
+        assert!(payment_amount >= collection.mint_price, EInsufficientPayment);
+
+        // Refund excess payment if overpaid
+        if (payment_amount > collection.mint_price) {
+            let refund = coin::split(&mut payment, payment_amount - collection.mint_price, ctx);
+            transfer::public_transfer(refund, sender);
+        };
 
         // Check per-wallet limits
         if (table::contains(&tracker.mints, sender)) {
@@ -603,7 +608,8 @@ module pachamama::guardian {
         else if (can_mint_lineage(collection, LINEAGE_UMBRA)) { LINEAGE_UMBRA }
         else if (can_mint_lineage(collection, LINEAGE_IGNIS)) { LINEAGE_IGNIS }
         else if (can_mint_lineage(collection, LINEAGE_LOTUS)) { LINEAGE_LOTUS }
-        else { LINEAGE_AMARU }
+        else if (can_mint_lineage(collection, LINEAGE_AMARU)) { LINEAGE_AMARU }
+        else { abort EMaxSupplyReached }
     }
 
     /// Internal mint with secure randomness
@@ -766,77 +772,6 @@ module pachamama::guardian {
 
     // ===== Internal Functions =====
 
-    /// Internal mint logic (legacy - uses predictable DNA)
-    /// Kept for backwards compatibility, use mint_internal_secure for new mints
-    #[allow(unused_function)]
-    fun mint_internal(
-        collection: &mut Collection,
-        lineage: u8,
-        recipient: address,
-        ctx: &mut TxContext
-    ) {
-        // Increment supply
-        collection.current_supply = collection.current_supply + 1;
-        let token_id = collection.current_supply;
-
-        // Increment lineage supply
-        increment_lineage_supply(collection, lineage);
-
-        // Generate DNA (encodes colors, element, frequency)
-        let dna = generate_genesis_dna(token_id, lineage, ctx);
-
-        // Get lineage info for name and affirmation
-        let (lineage_name, _element, affirmation) = get_lineage_info(lineage);
-
-        // Calculate sacred number from DNA
-        let sacred_number = numbers::calculate_sacred_from_dna(&dna);
-
-        // Build name
-        let name = build_guardian_name(lineage_name, token_id);
-
-        // Build image URL placeholder
-        let image_url = url::new_unsafe_from_bytes(
-            b"https://aggregator.walrus.site/v1/PLACEHOLDER"
-        );
-
-        let guardian = Guardian {
-            id: object::new(ctx),
-            token_id,
-            name,
-            description: string::utf8(b"Un Guardian de Pachamama Protocol - Mentor vivo conectado con el cosmos"),
-            image_url,
-            lineage,
-            dna,
-            level: LEVEL_SEED,
-            experience: 0,
-            generation: 0, // Genesis
-            parent1_id: option::none(),
-            parent2_id: option::none(),
-            sacred_number,
-            current_affirmation: affirmation,
-            affirmation_count: 1,
-            birth_timestamp: tx_context::epoch(ctx),
-            last_interaction: tx_context::epoch(ctx),
-            is_hibernating: false,
-            health_status: 0,
-            breeding_count: 0,
-            last_breeding: 0,
-            fertility_bonus: 0,
-            epigenetic_flags: 0,
-        };
-
-        event::emit(GuardianMinted {
-            guardian_id: object::id(&guardian),
-            token_id,
-            lineage,
-            generation: 0,
-            sacred_number,
-            minter: tx_context::sender(ctx),
-            recipient,
-        });
-
-        transfer::public_transfer(guardian, recipient);
-    }
 
     /// Internal mint logic with cryptographic randomness (M-05 fix)
     fun mint_internal_secure(
@@ -942,6 +877,7 @@ module pachamama::guardian {
     }
 
     /// Generate 64-byte DNA for genesis guardian
+    #[allow(unused_function)]
     fun generate_genesis_dna(token_id: u64, lineage: u8, ctx: &TxContext): vector<u8> {
         let mut dna = vector::empty<u8>();
         let epoch = tx_context::epoch(ctx);
@@ -1353,6 +1289,8 @@ module pachamama::guardian {
     // ===== Entry Functions for User Transactions =====
 
     /// Start hibernation for a Guardian (entry point for frontend)
+    /// Note: Ownership is enforced by Sui's object model - only the owner
+    /// can pass a Guardian object to this function
     entry fun start_hibernation(
         guardian: &mut Guardian,
         ctx: &TxContext
@@ -1386,7 +1324,7 @@ module pachamama::guardian {
 
     /// Initiate Tinkuy (breeding) between two Guardians
     /// Creates a BreedingPair that tracks gestation period
-    entry fun initiate_tinkuy(
+    public entry fun initiate_tinkuy(
         parent1: &mut Guardian,
         parent2: &mut Guardian,
         calendar_state: &CalendarState,
@@ -1451,6 +1389,6 @@ module pachamama::guardian {
     // ===== Test Functions =====
     #[test_only]
     public fun init_for_testing(ctx: &mut TxContext) {
-        init(GUARDIAN {}, ctx);
+        init_guardian(GUARDIAN {}, ctx);
     }
 }
