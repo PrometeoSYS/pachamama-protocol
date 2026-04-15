@@ -8,25 +8,26 @@ export type NetworkType = 'testnet' | 'mainnet'
 // Network from environment (defaults to testnet)
 export const NETWORK = (process.env.NEXT_PUBLIC_NETWORK || 'testnet') as NetworkType
 
-// Contract IDs from environment (testnet deployment)
-const PACKAGE_ID = process.env.NEXT_PUBLIC_PACKAGE_ID || '0xced4ae58e3bdd23f84010933778d42bbd6556e4cb5002119bc3ffb83fa3373d0'
-const COLLECTION_ID = process.env.NEXT_PUBLIC_COLLECTION_ID || '0x80eda0838c0098ff6fe7e840f26b54fd0b0bb80d508db61a219a90df12a6cece'
-const KAWSAY_TREASURY_ID = process.env.NEXT_PUBLIC_KAWSAY_TREASURY_ID || '0xc97e3c5d68109f68b077ae4815ed5f7fe5f36557f11ec26f12a86d5887f8a8d7'
+// Contract IDs from environment (testnet deployment - April 2026)
+const PACKAGE_ID = process.env.NEXT_PUBLIC_PACKAGE_ID || '0x4ec3ecc05750428464c7c60ce69b102bc0baa602da8f4918dfece5de08924c5e'
+const COLLECTION_ID = process.env.NEXT_PUBLIC_COLLECTION_ID || '0x3be128f636308cb5557c4a3e58ea16aac40ba0e0a95ad18f49dfd6bc4775f048'
+const KAWSAY_TREASURY_ID = process.env.NEXT_PUBLIC_KAWSAY_TREASURY_ID || '0x367aa7be6d8b9fd8846f1b6920bfb31eea373dbe3320f36d17c4603046977731'
 // MintTracker ID - shared object for per-wallet mint limits
-const MINT_TRACKER_ID = process.env.NEXT_PUBLIC_MINT_TRACKER_ID || '0x135466bf4ce4ae7a8335c540e78bcd06a8a4cc4d2459160631a9a29fa8ecc862'
+const MINT_TRACKER_ID = process.env.NEXT_PUBLIC_MINT_TRACKER_ID || '0x38c376ecc0319b1cfbcb018a324834a93c4c8a19d59c6ed3b4ebd92b66d7b7e3'
 // CalendarState ID - calendar module uses pure functions, no shared state (calculations are local)
 const CALENDAR_STATE_ID = process.env.NEXT_PUBLIC_CALENDAR_STATE_ID || '0x0'
 // Phase 5 Shared Object IDs
-const POPULATION_STATE_ID = process.env.NEXT_PUBLIC_POPULATION_STATE_ID || '0xbfb7e70b4b8ace8cc9f9ba3926499ee813d41bc59c07f52ccdc83beebb58dd8f'
-const DISEASE_STATE_ID = process.env.NEXT_PUBLIC_DISEASE_STATE_ID || '0xe4914fd92fd95f580a1899840a9d7a945613c31646628866990eb1b304fa2d00'
-const CODEX_STATE_ID = process.env.NEXT_PUBLIC_CODEX_STATE_ID || '0x54b7359962a42f8b45edbf68dc813230d80fd15e5ef1294b1514fc045480032f'
-const TIME_TRAVEL_STATE_ID = process.env.NEXT_PUBLIC_TIME_TRAVEL_STATE_ID || '0x097d43bd05b0153e90b8e4cc432e2afddae53906174bf183f60cf4fd8cbd64cc'
-const REBIRTH_STATE_ID = process.env.NEXT_PUBLIC_REBIRTH_STATE_ID || '0x28e37d10989c930ca709c7e235894f50b1631bcff1633499484de14442e4d2aa'
-const EPIGENETICS_STATE_ID = process.env.NEXT_PUBLIC_EPIGENETICS_STATE_ID || '0x5bc8ecb792d9973b49f1ae282afe82d814b8182e7112589021720a5c71fe8d15'
+const POPULATION_STATE_ID = process.env.NEXT_PUBLIC_POPULATION_STATE_ID || '0xe02d8b1debed1b650293b85d9d0ccfd683ca20288743e4d4b9fa48fdd9658aa3'
+const DISEASE_STATE_ID = process.env.NEXT_PUBLIC_DISEASE_STATE_ID || '0xfd6ca902048751a1129e0532a7526e280339e652b58fe492a38aff7f485c86ae'
+const CODEX_STATE_ID = process.env.NEXT_PUBLIC_CODEX_STATE_ID || '0x6be6e0ce8c5db72191531f465e7ec4d457f9de3722120fcef06e2fbf4ffe85e5'
+const TIME_TRAVEL_STATE_ID = process.env.NEXT_PUBLIC_TIME_TRAVEL_STATE_ID || '0x047eb56b36596c1914374e0938995f15837c0063e06d834c86ebac1246379542'
+const REBIRTH_STATE_ID = process.env.NEXT_PUBLIC_REBIRTH_STATE_ID || '0x98bee8bd32e4e973fbcbc8141dca3be96cb68ef5311c02f817bde0a035a53726'
+const EPIGENETICS_STATE_ID = process.env.NEXT_PUBLIC_EPIGENETICS_STATE_ID || '0xf61cdf916eb1a72977d84f6a7b0a9c166c3175e6c345289e44c0202546cc9c1e'
 // Marketplace Shared Objects (created via setup functions after deployment)
-const PROTOCOL_TREASURY_ID = process.env.NEXT_PUBLIC_PROTOCOL_TREASURY_ID || '0xad26f6731ad00dbecb3e632d5aa5438f333298f5bb050ba09b6e443ccd68dd57'
-const ROYALTY_TREASURY_ID = process.env.NEXT_PUBLIC_ROYALTY_TREASURY_ID || '0x7bb7c364b8810d5aebac310e365351dfb1cf9baf50827d3f60ed575a342e5c27'
-const TRANSFER_POLICY_ID = process.env.NEXT_PUBLIC_TRANSFER_POLICY_ID || '0xf87e3ecaf6ca9161e0e98532e397dad2b34cd6fcce0adf6454d1f31ed1d543bd'
+const PROTOCOL_TREASURY_ID = process.env.NEXT_PUBLIC_PROTOCOL_TREASURY_ID || '0xcf5cb3b3b4d3ba47f6ee1bab04642764faf9fab34af54525afc47c6852f69fdb'
+const ROYALTY_TREASURY_ID = process.env.NEXT_PUBLIC_ROYALTY_TREASURY_ID || '0xa555fea7d0562a731f0c348a8d7ff10215a9067c3d00d72d333eac47cb7008b3'
+// TransferPolicy created via setup_transfer_policy (April 2026 deployment)
+const TRANSFER_POLICY_ID = process.env.NEXT_PUBLIC_TRANSFER_POLICY_ID || '0x5447ff1ee5fffb30db5cde98da7e2d84cd59eab089939e052afc25582e576cdd'
 
 // Network URLs
 export const NETWORK_URLS: Record<NetworkType, string> = {
