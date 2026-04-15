@@ -178,13 +178,17 @@ module pachamama::diseases {
 
     // ===== Init =====
 
+    /// Package initializer - called automatically on publish
     fun init(ctx: &mut TxContext) {
-        let admin_cap = DiseaseAdminCap {
-            id: object::new(ctx),
-        };
-        transfer::transfer(admin_cap, ctx.sender());
+        create_and_share_state(ctx);
+    }
 
-        let state = DiseaseState {
+    public fun create_admin_cap(ctx: &mut TxContext): DiseaseAdminCap {
+        DiseaseAdminCap { id: object::new(ctx) }
+    }
+
+    public fun create_state(ctx: &mut TxContext): DiseaseState {
+        DiseaseState {
             id: object::new(ctx),
             total_diseases: 0,
             total_cures: 0,
@@ -193,7 +197,15 @@ module pachamama::diseases {
             active_harmful_viruses: 0,
             diseases_enabled: true,
             virus_transmission_enabled: true,
-        };
+        }
+    }
+
+    /// Create DiseaseAdminCap (transferred to sender) and DiseaseState (shared)
+    /// Called from initialize::init() during package deployment
+    public fun create_and_share_state(ctx: &mut TxContext) {
+        let admin_cap = create_admin_cap(ctx);
+        transfer::transfer(admin_cap, tx_context::sender(ctx));
+        let state = create_state(ctx);
         transfer::share_object(state);
     }
 
@@ -302,7 +314,7 @@ module pachamama::diseases {
         let now = clock::timestamp_ms(clock);
         let is_beneficial = virus_type >= VIRUS_KAWSAY && virus_type <= VIRUS_KUYAY;
         let (stat_modifier, modifier_positive) = get_virus_modifier(virus_type);
-        let is_contagious = is_beneficial; // Beneficial viruses are contagious
+        let is_contagious = true; // Both beneficial and harmful viruses should be transmissible
 
         state.total_viruses = state.total_viruses + 1;
         if (is_beneficial) {
@@ -640,7 +652,10 @@ module pachamama::diseases {
 
     #[test_only]
     public fun init_for_testing(ctx: &mut TxContext) {
-        init(ctx);
+        let admin_cap = create_admin_cap(ctx);
+        transfer::transfer(admin_cap, ctx.sender());
+        let state = create_state(ctx);
+        transfer::share_object(state);
     }
 
     #[test_only]

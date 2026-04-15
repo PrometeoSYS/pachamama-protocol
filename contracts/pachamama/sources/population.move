@@ -1,6 +1,6 @@
 /// Population Control - Supay, Pachakuti, and Hibernation systems
 /// Manages the Guardian population lifecycle including hunting, cataclysms, and dormancy
-#[allow(unused_const, unused_field, unused_use, unused_variable, lint(public_entry))]
+#[allow(unused_const, unused_field, unused_use, unused_variable)]
 module pachamama::population {
     use std::string::{Self, String};
     use sui::event;
@@ -207,17 +207,17 @@ module pachamama::population {
 
     // ===== Init =====
 
+    /// Package initializer - called automatically on publish
     fun init(ctx: &mut TxContext) {
-        let sender = ctx.sender();
+        create_and_share_state(ctx);
+    }
 
-        // Create admin cap
-        let admin_cap = PopulationAdminCap {
-            id: object::new(ctx),
-        };
-        transfer::transfer(admin_cap, sender);
+    public fun create_admin_cap(ctx: &mut TxContext): PopulationAdminCap {
+        PopulationAdminCap { id: object::new(ctx) }
+    }
 
-        // Create and share population state
-        let state = PopulationState {
+    public fun create_state(ctx: &mut TxContext): PopulationState {
+        PopulationState {
             id: object::new(ctx),
             total_created: 0,
             total_alive: 0,
@@ -234,12 +234,15 @@ module pachamama::population {
             rescue_pool: balance::zero<KAWSAY>(),
             supay_enabled: true,
             pachakuti_enabled: true,
-        };
+        }
+    }
 
-        event::emit(PopulationInitialized {
-            state_id: object::id(&state),
-        });
-
+    /// Create PopulationAdminCap (transferred to sender) and PopulationState (shared)
+    /// Called from initialize::init() during package deployment
+    public fun create_and_share_state(ctx: &mut TxContext) {
+        let admin_cap = create_admin_cap(ctx);
+        transfer::transfer(admin_cap, tx_context::sender(ctx));
+        let state = create_state(ctx);
         transfer::share_object(state);
     }
 
@@ -705,7 +708,10 @@ module pachamama::population {
 
     #[test_only]
     public fun init_for_testing(ctx: &mut TxContext) {
-        init(ctx);
+        let admin_cap = create_admin_cap(ctx);
+        transfer::transfer(admin_cap, ctx.sender());
+        let state = create_state(ctx);
+        transfer::share_object(state);
     }
 
     #[test_only]

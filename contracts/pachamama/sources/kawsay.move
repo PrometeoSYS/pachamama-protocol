@@ -25,6 +25,7 @@ module pachamama::kawsay {
     const EAchievementAlreadyClaimed: u64 = 11;
     const EAchievementNotReached: u64 = 12;
     const EMonthlyPoolExhausted: u64 = 13;
+    const EMaxSupplyReached: u64 = 14;
 
     // ===== Constants =====
 
@@ -34,6 +35,10 @@ module pachamama::kawsay {
 
     /// Monthly pool for distribution
     const MONTHLY_POOL: u64 = 10_000_000_000_000_000; // 10,000,000 KAWSAY
+
+    /// Maximum total supply of KAWSAY (1 billion tokens with 9 decimals)
+    /// This cap prevents infinite inflation and ensures long-term value
+    const MAX_SUPPLY: u64 = 1_000_000_000_000_000_000; // 1,000,000,000 KAWSAY
 
     /// Protocol fee: 1% on claims (100 basis points)
     const PROTOCOL_FEE_BPS: u64 = 100;
@@ -330,6 +335,11 @@ module pachamama::kawsay {
         source: vector<u8>,
     }
 
+    public struct CommunityPoolWithdrawn has copy, drop {
+        amount: u64,
+        remaining: u64,
+    }
+
     public struct ProtocolFeesWithdrawn has copy, drop {
         amount: u64,
         remaining: u64,
@@ -364,7 +374,12 @@ module pachamama::kawsay {
 
     // ===== Init =====
 
+    /// Package initializer - called automatically on publish
     fun init(witness: KAWSAY, ctx: &mut TxContext) {
+        init_kawsay(witness, ctx);
+    }
+
+    public fun init_kawsay(witness: KAWSAY, ctx: &mut TxContext) {
         // KAWSAY icon: emerald green circle with "K" for life force
         let icon_url = url::new_unsafe_from_bytes(
             b"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Ccircle cx='64' cy='64' r='60' fill='%2334D399'/%3E%3Ctext x='64' y='82' font-size='72' text-anchor='middle' fill='white' font-weight='bold'%3EK%3C/text%3E%3C/svg%3E"
@@ -595,7 +610,11 @@ module pachamama::kawsay {
         let luck_adjusted = (emission_adjusted * luck_multiplier) / BPS_DENOMINATOR;
 
         // Calculate base amount for epochs
-        let base_amount = luck_adjusted * capped_epochs;
+        let base_amount = if (luck_adjusted > 0 && capped_epochs > 18446744073709551615 / luck_adjusted) {
+            18446744073709551615
+        } else {
+            luck_adjusted * capped_epochs
+        };
 
         // Calculate all additive bonuses
         let streak_bonus = get_streak_bonus(streak_days);
@@ -663,6 +682,9 @@ module pachamama::kawsay {
         ctx: &mut TxContext
     ): Coin<KAWSAY> {
         assert!(amount > 0, EZeroAmount);
+        // Enforce max supply cap - prevents infinite inflation
+        let circulating = treasury.total_minted - treasury.total_burned;
+        assert!(circulating + amount <= MAX_SUPPLY, EMaxSupplyReached);
 
         treasury.total_minted = treasury.total_minted + amount;
 
@@ -733,6 +755,27 @@ module pachamama::kawsay {
         });
 
         coin::from_balance(balance::split(&mut treasury.protocol_pool, amount), ctx)
+    }
+
+    /// Withdraw from community pool (admin only, for community initiatives and rewards)
+    /// IMPORTANT: Requires AdminCap from guardian module for security
+    public fun withdraw_from_community_pool(
+        _admin: &AdminCap,
+        treasury: &mut KawsayTreasury,
+        amount: u64,
+        ctx: &mut TxContext
+    ): Coin<KAWSAY> {
+        assert!(amount > 0, EZeroAmount);
+        assert!(balance::value(&treasury.community_pool) >= amount, EInsufficientBalance);
+
+        let remaining = balance::value(&treasury.community_pool) - amount;
+
+        event::emit(CommunityPoolWithdrawn {
+            amount,
+            remaining,
+        });
+
+        coin::from_balance(balance::split(&mut treasury.community_pool, amount), ctx)
     }
 
     /// Collect SUI fee for an action (anti-spam + backup revenue)
@@ -1053,6 +1096,10 @@ module pachamama::kawsay {
 
     // ===== Treasury View Functions =====
 
+    public fun max_supply(): u64 { MAX_SUPPLY }
+    public fun circulating_supply(treasury: &KawsayTreasury): u64 {
+        treasury.total_minted - treasury.total_burned
+    }
     public fun total_minted(treasury: &KawsayTreasury): u64 { treasury.total_minted }
     public fun total_burned(treasury: &KawsayTreasury): u64 { treasury.total_burned }
     public fun total_protocol_fees(treasury: &KawsayTreasury): u64 { treasury.total_protocol_fees }
@@ -1143,6 +1190,6 @@ module pachamama::kawsay {
     // ===== Test Functions =====
     #[test_only]
     public fun init_for_testing(ctx: &mut TxContext) {
-        init(KAWSAY {}, ctx);
+        init_kawsay(KAWSAY {}, ctx);
     }
 }

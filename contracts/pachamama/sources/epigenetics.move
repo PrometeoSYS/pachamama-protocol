@@ -149,20 +149,32 @@ module pachamama::epigenetics {
 
     // ===== Init =====
 
+    /// Package initializer - called automatically on publish
     fun init(ctx: &mut TxContext) {
-        let admin_cap = EpigeneticsAdminCap {
-            id: object::new(ctx),
-        };
-        transfer::transfer(admin_cap, ctx.sender());
+        create_and_share_state(ctx);
+    }
 
-        let state = EpigeneticsState {
+    public fun create_admin_cap(ctx: &mut TxContext): EpigeneticsAdminCap {
+        EpigeneticsAdminCap { id: object::new(ctx) }
+    }
+
+    public fun create_state(ctx: &mut TxContext): EpigeneticsState {
+        EpigeneticsState {
             id: object::new(ctx),
             total_activations: 0,
             total_deactivations: 0,
             total_talents_discovered: 0,
             total_genes_revealed: 0,
             system_enabled: true,
-        };
+        }
+    }
+
+    /// Create EpigeneticsAdminCap (transferred to sender) and EpigeneticsState (shared)
+    /// Called from initialize::init() during package deployment
+    public fun create_and_share_state(ctx: &mut TxContext) {
+        let admin_cap = create_admin_cap(ctx);
+        transfer::transfer(admin_cap, tx_context::sender(ctx));
+        let state = create_state(ctx);
         transfer::share_object(state);
     }
 
@@ -660,7 +672,10 @@ module pachamama::epigenetics {
 
     #[test_only]
     public fun init_for_testing(ctx: &mut TxContext) {
-        init(ctx);
+        let admin_cap = create_admin_cap(ctx);
+        transfer::transfer(admin_cap, ctx.sender());
+        let state = create_state(ctx);
+        transfer::share_object(state);
     }
 
     #[test_only]

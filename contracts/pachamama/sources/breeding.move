@@ -23,6 +23,9 @@ module pachamama::breeding {
 
     // ===== Constants =====
 
+    // Maximum ancestral depth (prevents unbounded growth across generations)
+    const MAX_ANCESTRAL_DEPTH: u64 = 255;
+
     // Minimum requirements
     const MIN_LEVEL_FOR_BREEDING: u64 = 3;      // Level 3 (Flor)
     const MIN_AGE_EPOCHS: u64 = 30;             // 30 days minimum age
@@ -526,7 +529,10 @@ module pachamama::breeding {
         // Merge ancestral memories if they exist
         if (option::is_some(parent1_memory)) {
             let mem = option::borrow(parent1_memory);
-            depth = depth + mem.depth;
+            // Cap depth to prevent unbounded growth across generations
+            let parent_depth = if (mem.depth > MAX_ANCESTRAL_DEPTH) { MAX_ANCESTRAL_DEPTH } else { mem.depth };
+            depth = depth + parent_depth;
+            if (depth > MAX_ANCESTRAL_DEPTH) { depth = MAX_ANCESTRAL_DEPTH };
             inherited_traits = inherited_traits | mem.inherited_traits;
 
             // Add ancestral lineages
@@ -543,8 +549,10 @@ module pachamama::breeding {
 
         if (option::is_some(parent2_memory)) {
             let mem = option::borrow(parent2_memory);
-            if (mem.depth > depth - 1) {
-                depth = mem.depth + 1;
+            // Cap depth to prevent unbounded growth
+            let parent_depth = if (mem.depth > MAX_ANCESTRAL_DEPTH) { MAX_ANCESTRAL_DEPTH } else { mem.depth };
+            if (parent_depth + 1 > depth) {
+                depth = if (parent_depth + 1 > MAX_ANCESTRAL_DEPTH) { MAX_ANCESTRAL_DEPTH } else { parent_depth + 1 };
             };
             inherited_traits = inherited_traits | mem.inherited_traits;
 
@@ -567,8 +575,8 @@ module pachamama::breeding {
         }
     }
 
-    /// Create a new breeding pair with enhanced features
-    public fun create_breeding_pair(
+    /// Internal function to create breeding pair without KAWSAY handling
+    fun create_breeding_pair_internal(
         parent1_id: ID,
         parent2_id: ID,
         parent1_lineage: u8,
@@ -678,6 +686,46 @@ module pachamama::breeding {
 
         pair
     }
+
+    /// Create a new breeding pair with enhanced features
+    public fun create_breeding_pair(
+        parent1_id: ID,
+        parent2_id: ID,
+        parent1_lineage: u8,
+        parent2_lineage: u8,
+        parent1_generation: u64,
+        parent2_generation: u64,
+        lunar_phase: u8,
+        season: u8,
+        seed: u64,
+        ritual_type: u8,
+        ritual_kawsay: u64,
+        parent1_dna: &vector<u8>,
+        parent2_dna: &vector<u8>,
+        parent1_memory: &Option<AncestralMemory>,
+        parent2_memory: &Option<AncestralMemory>,
+        ctx: &mut TxContext
+    ): BreedingPair {
+        create_breeding_pair_internal(
+            parent1_id,
+            parent2_id,
+            parent1_lineage,
+            parent2_lineage,
+            parent1_generation,
+            parent2_generation,
+            lunar_phase,
+            season,
+            seed,
+            ritual_type,
+            ritual_kawsay,
+            parent1_dna,
+            parent2_dna,
+            parent1_memory,
+            parent2_memory,
+            ctx
+        )
+    }
+
 
     /// Create breeding stats for a Guardian
     public fun create_breeding_stats(

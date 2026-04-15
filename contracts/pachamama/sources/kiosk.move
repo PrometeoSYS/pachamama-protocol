@@ -11,7 +11,7 @@
 ///
 /// Based on SUI Kiosk standard:
 /// https://docs.sui.io/standards/kiosk
-#[allow(unused_const, unused_field, lint(public_entry), lint(share_owned))]
+#[allow(unused_const, unused_field)]
 module pachamama::kiosk {
     use sui::kiosk::{Self, Kiosk, KioskOwnerCap};
     use sui::transfer_policy::{Self, TransferPolicy, TransferPolicyCap, TransferRequest};
@@ -155,6 +155,11 @@ module pachamama::kiosk {
     // ============================================================================
     // Initialization
     // ============================================================================
+
+    /// Package initializer - called automatically on publish
+    fun init(ctx: &mut TxContext) {
+        setup_royalty_treasury(ctx);
+    }
 
     /// Create the royalty treasury
     public fun create_treasury(ctx: &mut TxContext): RoyaltyTreasury {

@@ -219,7 +219,8 @@ module pachamama::ownership_history {
             let share_bps = (weight * BPS_DENOMINATOR) / total_weight;
             let amount = if (i == num_owners - 1) {
                 // Last owner gets remainder to avoid rounding errors
-                total_royalty - distributed
+                // Protect against underflow if rounding accumulated more than total
+                if (total_royalty > distributed) { total_royalty - distributed } else { 0u64 }
             } else {
                 (total_royalty * weight) / total_weight
             };
